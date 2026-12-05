@@ -62,6 +62,7 @@
 			"index.html",
 			"package.json",
 			"favicon.png",
+			"icon_full.png",
 			"icon.icns",
 			"icon.ico",
 			"icon.png"
@@ -138,7 +139,7 @@
 	"scripts": {
 		"dev": "node ./build.js --target=electron --watch --launch",
 		"serve": "node ./build.js --target=web --serve",
-		"electron": "electron .",
+		"electron": "node ./scripts/dev_electron.js",
 		"build-web": "node ./build.js --target=web",
 		"build-electron": "node ./build.js --target=electron",
 		"build-test-portable": "npm run build-electron && electron-builder --windows portable --publish=never",

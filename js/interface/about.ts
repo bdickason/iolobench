@@ -49,7 +49,7 @@ BARS.defineActions(() => {
 					template: `
 						<div>
 							<div class="blockbench_logo" id="about_page_title">
-								<img src="assets/logo_text_white.svg" alt="Blockbench" width="340px">
+								<img src="assets/iolobench-logo.png" alt="iolobench" width="340px">
 							</div>
 							<p>Version <span>{{ version_label }}</span></p>
 

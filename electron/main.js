@@ -65,7 +65,7 @@ function createWindow(second_instance, options = {}) {
 	}
 	let native_frame = LaunchSettings.get('native_window_frame') === true;
 	let win_options = {
-		icon: 'icon.ico',
+		icon: path.join(app.getAppPath(), process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
 		show: false,
 		backgroundColor: '#21252b',
 		frame: native_frame,
@@ -272,8 +272,11 @@ ipcMain.on('open-in-default-app', async (event, path) => {
 
 app.on('ready', () => {
 
-	const dev_mode = process.execPath && process.execPath.match(/node_modules[\\\/]electron/);
+	const dev_mode = !app.isPackaged;
 
+	if (!app.isPackaged && app.dock) {
+		app.dock.setIcon(path.join(app.getAppPath(), 'icon_full.png'));
+	}
 	createWindow();
 
 	let app_was_loaded = false;

@@ -75,12 +75,11 @@ function createElectronPlugin() {
                 if (result.errors.length > 0) return;
 
                 if (!electron_process) {
-                    electron_process = spawn('electron', ['.', '--remote-debugging-port=9223'], {
+                    electron_process = spawn(process.execPath, [path.join(import.meta.dirname, 'scripts/dev_electron.js'), '--remote-debugging-port=9223'], {
                         stdio: 'inherit',
-                        shell: true,
                     });
                     
-                    electron_process.on('close', () => process.exit(0));
+                    electron_process.on('close', code => process.exit(code ?? 1));
                 }
             });
         }
