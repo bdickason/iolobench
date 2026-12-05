@@ -16,6 +16,8 @@ As we modify existing systems, record useful architectural discoveries here. Kee
 
 - `js/preview/OrbitControls.js` handles camera zoom per viewport canvas. Trackpad pinch uses Control-modified pixel wheel events or Safari gesture events. `Pressing.ctrl` tracks the keyboard modifier for ordinary Control+wheel shortcuts.
 
+- `js/modeling/transform/transform_gizmo.js` draws axis lines through `handleGizmos` and raycasts against separate `pickerGizmos` for hover and drag starts. Move, Resize, and Stretch keep their axis pickers around the end handles so the visible shafts pass clicks through to the model.
+
 - Add Mesh and Import OBJ build their rows through `InputForm` in `js/interface/form.ts`. Shared dialog layout and button styles live in `css/dialogs.css`. The `theme-override` layer keeps full-width inputs inside their wrappers when a theme changes `box-sizing`. `NumericInput` in `js/interface/interface.js` handles stepping and dragging numeric values.
 
 - `Action.addSubKeybind` registers editable secondary shortcuts. The keyboard dispatcher in `js/interface/keyboard.js` checks an action's primary shortcut and its sub-keybinds separately, so callbacks for the same action must account for overlapping bindings.
