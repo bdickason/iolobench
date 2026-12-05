@@ -1,20 +1,35 @@
 import { markerColors } from "../../marker_colors";
 
-const SHAPE_OPTIONS = {
-	cuboid: 'dialog.add_primitive.shape.cube',
-	beveled_cuboid: 'dialog.add_primitive.shape.beveled_cuboid',
-	pyramid: 'dialog.add_primitive.shape.pyramid',
-	plane: 'dialog.add_primitive.shape.plane',
-	circle: 'dialog.add_primitive.shape.circle',
-	cylinder: 'dialog.add_primitive.shape.cylinder',
-	tube: 'dialog.add_primitive.shape.tube',
-	cone: 'dialog.add_primitive.shape.cone',
-	sphere: 'dialog.add_primitive.shape.sphere',
-	icosphere: 'dialog.add_primitive.shape.icosphere',
-	octahedron: 'dialog.add_primitive.shape.octahedron',
-	dodecahedron: 'dialog.add_primitive.shape.dodecahedron',
-	torus: 'dialog.add_primitive.shape.torus',
+function primitiveOption(name: string, outline: string) {
+	return {
+		name: 'dialog.add_primitive.shape.' + name,
+		icon() {
+			const namespace = 'http://www.w3.org/2000/svg';
+			const svg = document.createElementNS(namespace, 'svg');
+			svg.setAttribute('viewBox', '0 0 32 32');
+			const path = document.createElementNS(namespace, 'path');
+			path.setAttribute('d', outline);
+			svg.append(path);
+			return svg;
+		},
+	};
 }
+const SHAPE_OPTIONS = {
+	cuboid: primitiveOption('cube', 'M3 10 16 4l13 6v12l-13 6-13-6z M3 10l13 6 13-6 M16 16v12'),
+	beveled_cuboid: primitiveOption('beveled_cuboid', 'M4 9 14 4h4l10 5 2 4v8l-2 3-10 5h-4L4 24l-2-3v-8z M4 9l12 6 12-6 M2 13l12 6h4l12-6 M16 15l-2 4v10 M16 15l2 4v10'),
+	pyramid: primitiveOption('pyramid', 'M16 3 3 22l13 6 13-6z M16 3v25'),
+	plane: primitiveOption('plane', 'M2 16 16 8l14 8-14 8z M9 12l14 8 M23 12 9 20'),
+	circle: primitiveOption('circle', 'M2 16c0-4 6-7 14-7s14 3 14 7-6 7-14 7S2 20 2 16z M2 16h28 M16 9v14'),
+	cylinder: primitiveOption('cylinder', 'M5 8a11 5 0 1 0 22 0 11 5 0 1 0-22 0z M5 8v16a11 5 0 0 0 22 0V8 M16 13v16'),
+	tube: primitiveOption('tube', 'M5 8a11 5 0 1 0 22 0 11 5 0 1 0-22 0z M10 8a6 2 0 1 0 12 0 6 2 0 1 0-12 0z M5 8v16a11 5 0 0 0 22 0V8'),
+	cone: primitiveOption('cone', 'M16 3 5 23c-2 4 5 6 11 6s13-2 11-6z M16 3v26'),
+	sphere: primitiveOption('sphere', 'M3 16a13 13 0 1 0 26 0 13 13 0 1 0-26 0z M10 16a6 13 0 1 0 12 0 6 13 0 1 0-12 0z M3 16c0 3 6 5 13 5s13-2 13-5'),
+	icosphere: primitiveOption('icosphere', 'M16 3l10 5 4 10-6 9-8 3-8-3-6-9L6 8z M6 8l10 4 10-4 M2 18l7 2 7-8 7 8 7-2 M8 27l1-7h14l1 7 M9 20l7 10 7-10'),
+	octahedron: primitiveOption('octahedron', 'M16 2 3 16l13 14 13-14z M3 16l13 5 13-5 M16 2v28'),
+	dodecahedron: primitiveOption('dodecahedron', 'M16 3l9 4 5 9-5 10-9 3-9-3-5-10 5-9z M16 10l9 6-3 9H10l-3-9z M16 3v7 M2 16h5 M25 16h5 M7 26l3-1 M25 26l-3-1'),
+	torus: primitiveOption('torus', 'M2 16a14 9 0 1 0 28 0 14 9 0 1 0-28 0z M9 15a7 3 0 1 0 14 0 7 3 0 1 0-14 0z M2 16c1 4 7 6 14 6s13-2 14-6'),
+};
+const DEFAULT_SHAPE = 'cuboid';
 const HEDRONS = ['icosphere', 'octahedron', 'dodecahedron'];
 interface AddMeshFormResult {
 	shape: keyof typeof SHAPE_OPTIONS
@@ -32,7 +47,7 @@ BARS.defineActions(function() {
 		id: 'add_primitive',
 		title: 'action.add_mesh',
 		form: {
-			shape: {label: 'dialog.add_primitive.shape', type: 'select', options: SHAPE_OPTIONS},
+			shape: {label: 'dialog.add_primitive.shape', type: 'radio', style: 'icon', full_width: true, value: DEFAULT_SHAPE, options: SHAPE_OPTIONS},
 			diameter: {label: 'dialog.add_primitive.diameter', type: 'number', value: 16},
 			detail: {label: 'dialog.add_primitive.detail', type: 'number', value: 1, min: 0, max: 6, step: 1, force_step: true, condition: ({shape}) => HEDRONS.includes(shape)},
 			align_edges: {label: 'dialog.add_primitive.align_edges', type: 'checkbox', value: true, condition: ({shape}) => !['cuboid', 'beveled_cuboid', 'pyramid', 'plane'].includes(shape)},
@@ -451,6 +466,7 @@ BARS.defineActions(function() {
 		category: 'edit',
 		condition: {modes: ['edit'], method: () => (Format.meshes)},
 		click: function () {
+			if (add_mesh_dialog.form) add_mesh_dialog.setFormValues({shape: DEFAULT_SHAPE});
 			add_mesh_dialog.show();
 		}
 	})

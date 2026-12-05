@@ -491,6 +491,60 @@
 		flex-grow: 1;
 		padding: 3px 5px;
 	}
+	.form_icon_radio {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: 6px;
+		width: 100%;
+		margin: 4px 0 10px;
+	}
+	.form_icon_radio .form_bar_radio {
+		position: relative;
+	}
+	.form_icon_radio input[type=radio] {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.form_icon_radio label {
+		display: grid;
+		place-items: center;
+		min-height: 46px;
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: 5px;
+		background: var(--color-button);
+		cursor: pointer;
+	}
+	.form_icon_radio label:hover {
+		border-color: var(--color-light);
+	}
+	.form_icon_radio input:checked + label {
+		border-color: var(--color-accent);
+		background: var(--color-accent);
+		color: var(--color-accent_text);
+	}
+	.form_icon_radio input:focus-visible + label {
+		outline: 2px solid var(--color-light);
+		outline-offset: -3px;
+	}
+	.form_icon_radio svg {
+		width: 28px;
+		height: 28px;
+		max-width: 100%;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.65;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	@media (max-width: 380px) {
+		.form_icon_radio {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+	}
 	.form_bar > .nslide_tool {
 		flex-grow: 1;
 	}

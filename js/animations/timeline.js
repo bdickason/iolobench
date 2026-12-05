@@ -6,7 +6,7 @@ export class TimelineMarker {
 		this.uuid = guid();
 		this.time = 0;
 		this.color = 0;
-		this.name = 0;
+		this.name = '';
 		if (data) {
 			this.extend(data);
 		}
@@ -39,6 +39,9 @@ export class TimelineMarker {
 			form: {
 				time: {label: 'action.slider_keyframe_time', value: Math.roundTo(this.time, 4), type: 'number', min: 0},
 				name: {label: 'generic.name', value: this.name, type: 'text'}
+			},
+			onOpen() {
+				this.form.form_data.name.input.focus();
 			},
 			onConfirm: (form) => {
 				this.time = form.time;
@@ -1113,6 +1116,12 @@ Interface.definePanels(() => {
 					this.graph_editor_channel = channel;
 					Undo.finishSelection('Select animation channel');
 				},
+				addKeyframeAtPointer(animator, channel, event) {
+					let lane_left = event.currentTarget.getBoundingClientRect().left;
+					let time = Timeline.snapTime((event.clientX - lane_left - 8) / this.size);
+					if (animator[channel].some(keyframe => Math.epsilon(keyframe.time, time, 0.0001))) return;
+					animator.createKeyframe(null, time, channel, true).callPlayhead();
+				},
 				getColor(index) {
 					if (index == -1 || index == undefined) return;
 					return markerColors[index % markerColors.length].standard;
@@ -1810,7 +1819,7 @@ Interface.definePanels(() => {
 											<i class="material-icons">add</i>
 										</div>
 									</div>
-									<div class="keyframe_section" v-if="!graph_editor_open">
+									<div class="keyframe_section" v-if="!graph_editor_open" @dblclick.self="addKeyframeAtPointer(animator, channel, $event)">
 										<div
 											v-for="keyframe in animator[channel]"
 											v-bind:style="{left: (8 + keyframe.time * size) + 'px', color: getColor(keyframe.color)}"
@@ -2251,6 +2260,7 @@ BARS.defineActions(function() {
 			} else {
 				let marker = new TimelineMarker({time});
 				Animation.selected.markers.push(marker);
+				marker.propertiesDialog();
 			}
 		}
 	})
