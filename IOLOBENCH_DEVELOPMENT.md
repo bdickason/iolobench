@@ -1,0 +1,59 @@
+# iolobench development
+
+## Source map
+
+Start with the matching row. Search promising owner files for the action ID, setting key, or symbol before widening the search.
+
+| Task | Start here |
+| --- | --- |
+| Startup, web vs. desktop, or bundling | [Renderer imports](js/main.ts), [startup sequence](js/boot_loader.js), [build target substitutions](build.js), [Electron main process](electron/main.js) |
+| Commands, shortcuts, or toolbars | [Action definitions](js/interface/actions.ts), [action registration and toolbars](js/interface/toolbars.ts), [keyboard dispatch](js/interface/keyboard.js), [main tools](js/interface/main_tools.ts). Feature action registrations live beside their feature code. |
+| Dialogs, Add Mesh, or Import OBJ | [Dialog](js/interface/dialog.ts), [InputForm](js/interface/form.ts), [dialog CSS](css/dialogs.css), [Add Mesh](js/modeling/mesh/add_mesh.ts), [Import OBJ](js/modeling/mesh/import_obj.ts) |
+| Viewport, camera, transforms, or captures | [Preview](js/preview/preview.ts), [OrbitControls](js/preview/OrbitControls.js), [Canvas](js/preview/canvas.js), [gizmo handles and hit targets](js/modeling/transform/transform_gizmo.js), [snapping](js/modeling/transform.js), [screenshots](js/preview/screenshot.js) |
+| Outliner, element types, or undo | [Outliner](js/outliner/outliner.js), [element types](js/outliner/types/), [UndoSystem](js/undo.js) |
+| UVs or textures | [UV editor](js/uv/uv.js), [texture management](js/texturing/textures.js), [paint tools](js/texturing/painter.js) |
+| Animation, keyframes, or markers | [Timeline](js/animations/timeline.js), [keyframes](js/animations/keyframe.js), [animation mode](js/animations/animation_mode.js) |
+| Projects, formats, or file IO | [ModelProject](js/io/project.ts), [ModelFormat](js/io/format.ts), [Codec](js/io/codec.ts), [file actions](js/io/io.js), [format implementations](js/formats/) |
+| MIDI Fighter | [Spectra input and LEDs](js/interface/midi_fighter.ts), [snapping intervals](js/modeling/transform.js) |
+| Branding, launch icons, or About | [App shell](index.html), [About](js/interface/about.ts), [development Electron launcher](scripts/dev_electron.js), [package configuration](package.json) |
+
+## Local validation
+
+| Change | Smallest applicable check |
+| --- | --- |
+| Documentation | `git diff --check` and verify modified links and commands |
+| TypeScript | `./node_modules/.bin/tsc --noEmit --pretty false` for a silent pass without generated declarations |
+| Web or Electron bundle | `npm run build-web` or `npm run build-electron` for the affected target. Run both sequentially for shared bundling changes. Both write `dist/bundle.js`, so build the target you intend to smoke-test last. |
+| UI or input behavior | Check the affected interaction in the running app with `npm run dev` for Electron or `npm run serve` for web. Use the actual MIDI device for physical pad and LED checks. |
+
+The package currently has no automated test command. Use focused smoke checks for behavior that bundling or TypeScript cannot verify. Builds already print a short summary. For a verbose diagnostic run, capture stdout and stderr in a temporary log, keep the exit status, and read the matching errors or a short tail first.
+
+## Subsystem notes
+
+### Viewport and Outliner
+
+- `OrbitControls.js` handles camera zoom per viewport canvas. Trackpad pinch uses Control-modified pixel wheel events or Safari gesture events. `Pressing.ctrl` tracks the keyboard modifier for ordinary Control+wheel shortcuts.
+- `transform_gizmo.js` draws axis lines through `handleGizmos` and raycasts against separate `pickerGizmos` for hover and drag starts. Move, Resize, and Stretch keep their axis pickers around the end handles so the visible shafts pass clicks through to the model.
+- Outliner row hover reuses each descendant's `mesh.outline` geometry with a separate material. `Canvas.withoutGizmos` hides the hover lines during clean captures.
+
+### Dialogs and shortcuts
+
+- Add Mesh and Import OBJ build their rows through `InputForm`. The `theme-override` layer in `css/dialogs.css` keeps full-width inputs inside their wrappers when a theme changes `box-sizing`. `NumericInput` in [interface.js](js/interface/interface.js) handles stepping and dragging numeric values.
+- The Add Mesh picker uses icon-style `InputForm` radios. The checked radio supplies the same `shape` value used by the settings conditions and mesh creation.
+- `Action.addSubKeybind` registers editable secondary shortcuts. The keyboard dispatcher checks an action's primary shortcut and its sub-keybinds separately, so callbacks for the same action must account for overlapping bindings.
+
+### UVs and animation
+
+- The UV editor uses `resizeFace` for cube face edges and corners, and `scaleFaces` for the UV selection scale handle. Both check Shift during the shared drag callback for proportional resizing.
+- Regular keyframe lanes place time zero 8 px from the lane’s left edge. The lane’s bounding rectangle already reflects horizontal scrolling.
+- `add_marker` toggles a marker at the snapped playhead time. Its creation branch opens the same properties dialog as the marker’s context menu. `Dialog.onOpen` runs after the default input receives focus, so the dialog can focus the name field there.
+
+### MIDI Fighter
+
+- The Spectra connects through desktop Web MIDI. Its physical note map and LED velocities were checked on the connected unit. Dialog pads invoke the existing buttons so disabled controls and message box checkbox results follow the normal click behavior.
+- Pad 16 holds `Pressing.midi_precision` for spatial and rotation snapping and acts as Cancel in dialogs. The drag interval helpers combine that state with Cmd and the touch keyboard overrides.
+
+### Branding
+
+- The header and About dialog use [iolobench-logo.png](assets/iolobench-logo.png). The compact header and loading screen use [iolobench-mark.png](assets/iolobench-mark.png). Electron Builder uses the icons in [build/](build/), while Electron at runtime and the web app use the root icon files.
+- On macOS, Cmd+Tab uses the app bundle icon. The development launcher gives Electron a temporary iolobench bundle using [build/icon.icns](build/icon.icns).

@@ -43,6 +43,14 @@ export const Canvas = {
 	// Pivot marker
 	pivot_marker: new THREE.Object3D(),
 	gizmos: [],
+	outliner_hover_lines: [],
+	outlinerHoverMaterial: new THREE.LineBasicMaterial({
+		color: 0xBCBEE6,
+		linewidth: 1,
+		transparent: true,
+		opacity: 0.9,
+		depthWrite: false
+	}),
 	show_gizmos: true,
 	show_element_markers: true,
 	ground_animation: false,
@@ -464,6 +472,7 @@ export const Canvas = {
 			Canvas.gizmos.forEach(object => {
 				edit(object);
 			})
+			Canvas.outliner_hover_lines.forEach(edit);
 			edit(three_grid)
 			if (Canvas.side_grids) edit(Canvas.side_grids.x)
 			if (Canvas.side_grids) edit(Canvas.side_grids.z)
