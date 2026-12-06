@@ -328,7 +328,7 @@ import { TransformerModule } from "./transform_modules";
 			super();
 			var arrowGeometry = new THREE.CylinderGeometry( 0, 0.07, 0.2, 12, 1, false );
 
-			let pickerCylinderGeo = new THREE.CylinderGeometry( 0.2, 0, 1, 4, 1, false );
+			let arrowPickerGeometry = new THREE.CylinderGeometry( 0, 0.095, 0.24, 12 );
 
 			var lineXGeometry = new THREE.BufferGeometry();
 			lineXGeometry.setAttribute( 'position', new THREE.Float32BufferAttribute( [ 0, 0, 0,  1, 0, 0 ], 3 ) );
@@ -359,13 +359,13 @@ import { TransformerModule } from "./transform_modules";
 
 			this.pickerGizmos = {
 				X: [
-					[ new THREE.Mesh( pickerCylinderGeo, pickerMaterial ), [ 0.6, 0, 0 ], [ 0, 0, - Math.PI / 2 ] ]
+					[ new THREE.Mesh( arrowPickerGeometry, pickerMaterial ), [ 1, 0, 0 ], [ 0, 0, - Math.PI / 2 ] ]
 				],
 				Y: [
-					[ new THREE.Mesh( pickerCylinderGeo, pickerMaterial ), [ 0, 0.6, 0 ] ]
+					[ new THREE.Mesh( arrowPickerGeometry, pickerMaterial ), [ 0, 1, 0 ] ]
 				],
 				Z: [
-					[ new THREE.Mesh( pickerCylinderGeo, pickerMaterial ), [ 0, 0, 0.6 ], [ Math.PI / 2, 0, 0 ] ]
+					[ new THREE.Mesh( arrowPickerGeometry, pickerMaterial ), [ 0, 0, 1 ], [ Math.PI / 2, 0, 0 ] ]
 				]
 			};
 
@@ -400,6 +400,7 @@ import { TransformerModule } from "./transform_modules";
 			super();
 			//var arrowGeometry = new THREE.Geometry();
 			var arrowGeometry = new THREE.BoxGeometry( 0.15, 0.06, 0.15 );
+			let handlePickerGeometry = new THREE.BoxGeometry( 0.19, 0.10, 0.19 );
 
 			var lineXGeometry = new THREE.BufferGeometry();
 			lineXGeometry.setAttribute( 'position', new THREE.Float32BufferAttribute( [ 0, 0, 0,  1, 0, 0 ], 3 ) );
@@ -479,16 +480,16 @@ import { TransformerModule } from "./transform_modules";
 
 			this.pickerGizmos = {
 				X: [
-					[ new THREE.Mesh( new THREE.CylinderGeometry( 0.2, 0, 1, 4, 1, false ), pickerMaterial ), [ 0.6, 0, 0 ], [ 0, 0, - Math.PI / 2 ] ],
-					[ new THREE.Mesh( new THREE.CylinderGeometry( 0.2, 0, 1, 4, 1, false ), pickerMaterial ), [ -0.6, 0, 0 ], [ 0, 0, Math.PI / 2 ] ]
+					[ new THREE.Mesh( handlePickerGeometry, pickerMaterial ), [ 1, 0, 0 ], [ 0, 0, - Math.PI / 2 ] ],
+					[ new THREE.Mesh( handlePickerGeometry, pickerMaterial ), [ -1, 0, 0 ], [ 0, 0, - Math.PI / 2 ] ]
 				],
 				Y: [
-					[ new THREE.Mesh( new THREE.CylinderGeometry( 0.2, 0, 1, 4, 1, false ), pickerMaterial ), [ 0, 0.6, 0 ] ],
-					[ new THREE.Mesh( new THREE.CylinderGeometry( 0.2, 0, 1, 4, 1, false ), pickerMaterial ), [ 0, -0.6, 0 ], [Math.PI / 1, 0, 0 ] ]
+					[ new THREE.Mesh( handlePickerGeometry, pickerMaterial ), [ 0, 1, 0 ] ],
+					[ new THREE.Mesh( handlePickerGeometry, pickerMaterial ), [ 0, -1, 0 ] ]
 				],
 				Z: [
-					[ new THREE.Mesh( new THREE.CylinderGeometry( 0.2, 0, 1, 4, 1, false ), pickerMaterial ), [ 0, 0, 0.6 ], [ Math.PI / 2, 0, 0 ] ],
-					[ new THREE.Mesh( new THREE.CylinderGeometry( 0.2, 0, 1, 4, 1, false ), pickerMaterial ), [ 0, 0, -0.6 ], [ - Math.PI / 2, 0, 0 ] ]
+					[ new THREE.Mesh( handlePickerGeometry, pickerMaterial ), [ 0, 0, 1 ], [ Math.PI / 2, 0, 0 ] ],
+					[ new THREE.Mesh( handlePickerGeometry, pickerMaterial ), [ 0, 0, -1 ], [ Math.PI / 2, 0, 0 ] ]
 				],
 				XY: [
 					[ new THREE.Mesh( planePickerGeo, pickerMaterial ), [ plane_offset, plane_offset, 0 ] ]

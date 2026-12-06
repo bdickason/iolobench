@@ -746,6 +746,7 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 		}
 		used_for_input_action = !e.ctrlKey && !e.metaKey;
 		if ('zyxcva'.includes(e.key) || (e.keyCode >= 37 && e.keyCode <= 40)) used_for_input_action = true;
+		if (isMac && e.metaKey && e.shiftKey && e.which === 90) used_for_input_action = true;
 
 		if ($('pre.prism-editor__code:focus').length && used_for_input_action) return;
 	}

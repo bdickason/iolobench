@@ -1,5 +1,7 @@
 # Blockbench
 
+For this fork, start with the [iolobench documentation index](IOLOBENCH.md).
+
 Blockbench is a free and open source model editor for low-poly models with pixel art textures.
 Models can be exported into standardized formats, to be shared, rendered, 3D-printed, or used in game engines. There are also multiple dedicated formats for Minecraft Java and Bedrock Edition with format-specific features. 
 

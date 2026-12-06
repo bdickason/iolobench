@@ -1001,6 +1001,7 @@
 
 	"keybindings.item.num_slider.increase": "Increase",
 	"keybindings.item.num_slider.decrease": "Decrease",
+	"keybindings.item.redo.alternate": "Alternate Shortcut",
 
 	"layout.select": "Select",
 	"layout.options": "Options",

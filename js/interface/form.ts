@@ -43,9 +43,9 @@ export interface FormElementOptions {
 	 */
 	type?: FormInputType | `${FormInputType}`
 	/**
-	 * Visual style of the input. Checkbox inputs support 'checkbox' or 'toggle_switch'. Textarea supports 'code'
+	 * Visual style of the input. Checkbox inputs support 'checkbox' or 'toggle_switch'. Textarea supports 'code'. Radio inputs support 'icon'.
 	 */
-	style?: 'checkbox' | 'toggle_switch' | 'code'
+	style?: 'checkbox' | 'toggle_switch' | 'code' | 'icon'
 	/**
 	 * Stretch the input field across the whole width of the form
 	 */
@@ -103,9 +103,9 @@ export interface FormElementOptions {
 	 */
 	height?: number
 	/**
-	 * Available options on select or inline_select inputs
+	 * Available options on select, inline_select or radio inputs
 	 */
-	options?: Record<string, string | { name: string }> | (() => Record<string, string | { name: string }>)
+	options?: Record<string, string | { name: string, icon?: () => SVGElement }> | (() => Record<string, string | { name: string }>)
 	/**
 	 * List of buttons for the button type
 	 */
@@ -871,28 +871,53 @@ FormElement.types.inline_multi_select = class FormElementInlineMultiSelect exten
 	}
 };
 FormElement.types.radio = class FormElementRadio extends FormElement {
-	input: HTMLInputElement
+	group: HTMLElement
 	build(bar: HTMLDivElement) {
 		super.build(bar);
-		let el = $(`<div class="half form_part_radio" id="${this.id}"></div>`)
-		for (let key in this.options.options) {
-			let name = tl(typeof this.options.options[key] == 'string' ? this.options.options[key] : this.options.options[key].name)
-			el.append(`<div class="form_bar_radio">
-				<input type="radio" class="focusable_input" name="${this.id}_radio" id="${key}" ${(this.options.default || this.options.value) === key ? 'selected' : ''}>
-				<label for="${key}">${name}</label>
-			</div>`)
-			this.input = el.find(`input#${key}`)[0] as HTMLInputElement;
-			this.input.addEventListener('change', (args) => {
-				this.change();
-			})
+		const icon_style = this.options.style === 'icon';
+		const group_id = `${this.form.uuid}_${this.id}`;
+		this.group = Interface.createElement('div', {
+			class: icon_style ? 'form_part_radio form_icon_radio' : 'half form_part_radio',
+			id: this.id,
+			role: 'radiogroup',
+			'aria-label': this.options.label ? tl(this.options.label) : undefined,
+		});
+		for (const key in this.options.options) {
+			const option = this.options.options[key];
+			const name = tl(typeof option === 'string' ? option : option.name);
+			const icon = icon_style && typeof option === 'object' ? option.icon?.() : undefined;
+			const input = document.createElement('input');
+			input.type = 'radio';
+			input.name = group_id;
+			input.id = `${group_id}_${key}`;
+			input.value = key;
+			if (!icon_style) input.classList.add('focusable_input');
+			input.addEventListener('change', () => this.change());
+
+			const label = document.createElement('label');
+			label.htmlFor = input.id;
+			if (icon) {
+				label.title = name;
+				input.setAttribute('aria-label', name);
+				icon.setAttribute('aria-hidden', 'true');
+				label.append(icon);
+			} else {
+				label.textContent = name;
+			}
+			const item = Interface.createElement('div', {class: 'form_bar_radio'}, [input, label]);
+			this.group.append(item);
 		}
-		bar.append(el[0]);
+		bar.querySelector('label')?.removeAttribute('for');
+		bar.append(this.group);
+		this.setValue(this.options.value ?? this.options.default ?? this.getDefault());
 	}
 	getValue(): string {
-		return $(this.bar).find('.form_part_radio#'+this.id+' input:checked').attr('id');
+		return this.group.querySelector<HTMLInputElement>('input:checked')?.value;
 	}
 	setValue(value: string) {
-		$(this.bar).find('.form_part_radio input#'+value).prop('checked', true);
+		for (const input of this.group.querySelectorAll('input')) {
+			if (input.value === value) input.checked = true;
+		}
 	}
 	getDefault() {
 		return Object.keys(this.options.options)[0] ?? '';

@@ -192,9 +192,11 @@ constructor ( object, preview ) {
 
 	this.dispose = function () {
 
-		scope.domElement.removeEventListener( 'contextmenu', onContextMenu, false );
 		scope.domElement.removeEventListener( 'mousedown', onMouseDown, false );
 		scope.domElement.removeEventListener( 'wheel', onMouseWheel, false );
+		scope.domElement.removeEventListener( 'gesturestart', onGestureStart, false );
+		scope.domElement.removeEventListener( 'gesturechange', onGestureChange, false );
+		scope.domElement.removeEventListener( 'gestureend', onGestureEnd, false );
 
 		scope.domElement.removeEventListener( 'touchstart', onTouchStart, false );
 		scope.domElement.removeEventListener( 'touchend', onTouchEnd, false );
@@ -244,6 +246,7 @@ constructor ( object, preview ) {
 	var dollyStart = new THREE.Vector2();
 	var dollyEnd = new THREE.Vector2();
 	var dollyDelta = new THREE.Vector2();
+	let gestureScale = null;
 
 	function getAutoRotationAngle() {
 
@@ -679,9 +682,26 @@ constructor ( object, preview ) {
 		onMouseUp()
 	}
 
+	function canZoom() {
+		return scope.isEnabled() !== false && scope.enableZoom !== false && ( state === STATE.NONE || state === STATE.ROTATE );
+	}
+
 	function onMouseWheel( event ) {
 
-		if ( scope.isEnabled() === false || scope.enableZoom === false || ( state !== STATE.NONE && state !== STATE.ROTATE ) ) return;
+		if ( !canZoom() ) return;
+
+		// Browsers report trackpad pinch as pixel-mode Ctrl+wheel without a Control keypress.
+		if ( event.ctrlKey && !Pressing.ctrl && event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ) {
+			event.preventDefault();
+			event.stopPropagation();
+			if ( event.deltaY ) {
+				// Chromium encodes the incremental pinch scale as -100 * log(scale).
+				dollyIn( Math.exp( -event.deltaY * scope.zoomSpeed / 100 ) );
+				scope.update();
+			}
+			return;
+		}
+
 		let keybind = Keybinds.extra.preview_scroll_zoom.keybind;
 		let enabled = keybind.isTriggered(event);
 
@@ -697,6 +717,31 @@ constructor ( object, preview ) {
 		event.stopPropagation();
 
 		handleMouseWheel( event );
+	}
+
+	// Safari reports cumulative scale through native gesture events.
+	function onGestureStart( event ) {
+		gestureScale = null;
+		if ( !canZoom() ) return;
+		event.preventDefault();
+		gestureScale = event.scale;
+	}
+
+	function onGestureChange( event ) {
+		if ( gestureScale === null ) return;
+		const previousScale = gestureScale;
+		gestureScale = event.scale;
+		if ( !canZoom() ) return;
+		event.preventDefault();
+		if ( gestureScale <= 0 || previousScale <= 0 || gestureScale === previousScale ) return;
+		dollyIn( Math.pow( gestureScale / previousScale, scope.zoomSpeed ) );
+		scope.update();
+	}
+
+	function onGestureEnd( event ) {
+		if ( gestureScale === null ) return;
+		event.preventDefault();
+		gestureScale = null;
 	}
 
 	function onKeyDown( event ) {
@@ -796,7 +841,10 @@ constructor ( object, preview ) {
 	}
 
 	scope.domElement.addEventListener( 'mousedown', onMouseDown, false );
-	scope.domElement.addEventListener( 'wheel', onMouseWheel, false );
+	scope.domElement.addEventListener( 'wheel', onMouseWheel, { passive: false } );
+	scope.domElement.addEventListener( 'gesturestart', onGestureStart, false );
+	scope.domElement.addEventListener( 'gesturechange', onGestureChange, false );
+	scope.domElement.addEventListener( 'gestureend', onGestureEnd, false );
 	scope.domElement.addEventListener( 'touchstart', onTouchStart, false );
 	scope.domElement.addEventListener( 'touchend', onTouchEnd, false );
 	scope.domElement.addEventListener( 'touchmove', onTouchMove, false );

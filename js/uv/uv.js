@@ -3584,7 +3584,7 @@ Interface.definePanels(function() {
 							step_y = (scope.inner_height / scope.texture.height / snap);
 
 						} else if (snap == undefined) {
-							snap = UVEditor.grid / canvasGridSize(e1.shiftKey || Pressing.overrides.shift, e1.ctrlOrCmd || Pressing.overrides.ctrl);
+							snap = UVEditor.grid / getSpatialInterval(e1);
 	
 							step_x = (scope.inner_width / UVEditor.getResolution(0) / snap);
 							step_y = (scope.inner_height / UVEditor.getResolution(1) / snap);
@@ -3845,38 +3845,62 @@ Interface.definePanels(function() {
 					event.stopPropagation();
 					let elements = UVEditor.getMappableElements();
 					Undo.initEdit({elements, uv_only: true})
-					let inverted = {};
-					elements.forEach(element => {
-						let faces = inverted[element.uuid] = {};
-						UVEditor.getSelectedFaces(element).forEach(key => {
-							if (element.faces[key] && element.getTypeBehavior('cube_faces')) {
-								faces[key] = [
-									element.faces[key].uv[0] > element.faces[key].uv[2],
-									element.faces[key].uv[1] > element.faces[key].uv[3],
-								]
-							}
-						})
-					})
+					let resize_faces = [];
+					for (let element of elements) {
+						if (!element.getTypeBehavior('cube_faces')) continue;
+						for (let key of UVEditor.getSelectedFaces(element)) {
+							let face = element.faces[key];
+							if (!face) continue;
+							let uv = face.uv;
+							let u_edge = ((x_side < 0) != (uv[0] > uv[2])) ? 0 : 2;
+							let v_edge = ((y_side < 0) != (uv[1] > uv[3])) ? 1 : 3;
+							let anchor_u = uv[2 - u_edge];
+							let anchor_v = uv[4 - v_edge];
+							resize_faces.push({
+								uv, u_edge, v_edge, anchor_u, anchor_v,
+								width: uv[u_edge] - anchor_u,
+								height: uv[v_edge] - anchor_v,
+							});
+						}
+					}
 
+					let offset_x = 0;
+					let offset_y = 0;
 					this.drag({
 						event,
-						onDrag: (x, y) => {
-							const clampUvIfEnabled = UVEditor.isUVClamped()
-								? (value, upper_bound) => Math.clamp(value, 0, upper_bound)
-								: (value, _upper_bound) => value;
-							elements.forEach(element => {
-								UVEditor.getSelectedFaces(element).forEach(key => {
-									if (element.faces[key] && element.getTypeBehavior('cube_faces')) {
-										if (x_side && (x_side == -1) != inverted[element.uuid][key][0]) element.faces[key].uv[0] = clampUvIfEnabled(element.faces[key].uv[0] + x, UVEditor.getUVWidth());
-										if (y_side && (y_side == -1) != inverted[element.uuid][key][1]) element.faces[key].uv[1] = clampUvIfEnabled(element.faces[key].uv[1] + y, UVEditor.getUVHeight());
-										if (x_side && (x_side ==  1) != inverted[element.uuid][key][0]) element.faces[key].uv[2] = clampUvIfEnabled(element.faces[key].uv[2] + x, UVEditor.getUVWidth());
-										if (y_side && (y_side ==  1) != inverted[element.uuid][key][1]) element.faces[key].uv[3] = clampUvIfEnabled(element.faces[key].uv[3] + y, UVEditor.getUVHeight());
+						onStart: () => Interface.addSuggestedModifierKey('shift', 'modifier_actions.uniform_scaling'),
+						onDrag: (x, y, event) => {
+							offset_x += x;
+							offset_y += y;
+							let uniform = event.shiftKey || Pressing.overrides.shift;
+							let clamped = UVEditor.isUVClamped();
+							let uv_width = UVEditor.getUVWidth();
+							let uv_height = UVEditor.getUVHeight();
+							for (let {uv, u_edge, v_edge, anchor_u, anchor_v, width, height} of resize_faces) {
+								if (uniform && width && height) {
+									// Project the drag onto the original resize direction.
+									let drag_u = x_side ? width : 0;
+									let drag_v = y_side ? height : 0;
+									let scale = 1 + (offset_x * drag_u + offset_y * drag_v) / (drag_u ** 2 + drag_v ** 2);
+									if (clamped) {
+										let u_min = -anchor_u / width;
+										let u_max = (uv_width - anchor_u) / width;
+										let v_min = -anchor_v / height;
+										let v_max = (uv_height - anchor_v) / height;
+										scale = Math.clamp(scale, Math.max(Math.min(u_min, u_max), Math.min(v_min, v_max)),
+											Math.min(Math.max(u_min, u_max), Math.max(v_min, v_max)));
 									}
-								})
-							})
+									uv[u_edge] = anchor_u + width * scale;
+									uv[v_edge] = anchor_v + height * scale;
+								} else {
+									if (x_side) uv[u_edge] = clamped ? Math.clamp(uv[u_edge] + x, 0, uv_width) : uv[u_edge] + x;
+									if (y_side) uv[v_edge] = clamped ? Math.clamp(uv[v_edge] + y, 0, uv_height) : uv[v_edge] + y;
+								}
+							}
 							return [x, y]
 						},
 						onEnd: () => {
+							Interface.removeSuggestedModifierKey('shift', 'modifier_actions.uniform_scaling');
 							UVEditor.disableAutoUV()
 							Undo.finishEdit('Resize UV')
 						}
@@ -4111,10 +4135,11 @@ Interface.definePanels(function() {
 					let total_offset_y = 0;
 					this.drag({
 						event,
+						onStart: () => Interface.addSuggestedModifierKey('shift', 'modifier_actions.uniform_scaling'),
 						onDrag: (x, y, event) => {
 							total_offset[0] += x;
 							total_offset[1] += y;
-							total_offset_y = (event.altKey || Pressing.overrides.alt) ? (total_offset[0] / bounding_size[0] * bounding_size[1]) : total_offset[1];
+							total_offset_y = (event.shiftKey || Pressing.overrides.shift) ? (total_offset[0] / bounding_size[0] * bounding_size[1]) : total_offset[1];
 							elements.forEach(element => {
 								UVEditor.getSelectedFaces(element).forEach(key => {
 									if (!element.faces[key]) return;
@@ -4135,6 +4160,7 @@ Interface.definePanels(function() {
 							return [x, y]
 						},
 						onEnd: () => {
+							Interface.removeSuggestedModifierKey('shift', 'modifier_actions.uniform_scaling');
 							UVEditor.disableAutoUV()
 							Undo.finishEdit('Scale UV')
 						}

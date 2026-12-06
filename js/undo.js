@@ -1,3 +1,5 @@
+import { isMac } from './interface/keyboard';
+
 export class UndoSystem {
 	constructor() {
 		this.index = 0;
@@ -1050,7 +1052,7 @@ BARS.defineActions(function() {
 			Project.undo.undo(e);
 		}
 	})
-	new Action('redo', {
+	const redo = new Action('redo', {
 		icon: 'redo',
 		category: 'edit',
 		condition: () => Project,
@@ -1059,6 +1061,15 @@ BARS.defineActions(function() {
 			Project.undo.redo(e);
 		}
 	})
+	if (isMac) {
+		redo.addSubKeybind('alternate',
+			tl('keybindings.item.redo.alternate', null, 'Alternate Shortcut'),
+			new Keybind({key: 'z', meta: true, shift: true}),
+			(e) => {
+				if (!redo.keybind.isTriggered(e)) redo.trigger(e);
+			}
+		);
+	}
 	new Action('edit_history', {
 		icon: 'history',
 		category: 'edit',

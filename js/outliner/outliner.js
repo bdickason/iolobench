@@ -1240,6 +1240,46 @@ BARS.defineActions(function() {
 })
 
 Interface.definePanels(function() {
+	let hovered_node;
+	function clearViewportHover(node) {
+		if (node && node !== hovered_node) return;
+		if (!hovered_node) return;
+		hovered_node = undefined;
+		for (let line of Canvas.outliner_hover_lines) {
+			line.removeFromParent();
+		}
+		Canvas.outliner_hover_lines.length = 0;
+	}
+
+	function showViewportHover(node, event) {
+		if (event.pointerType === 'touch' || event.buttons || Transformer.dragging) return;
+		if (Modes.paint && !settings.outlines_in_paint_mode.value) return;
+		clearViewportHover();
+		hovered_node = node;
+
+		function addOutline(element) {
+			let mesh = element.mesh;
+			let outline = mesh?.outline;
+			if (!outline?.isLine) return;
+
+			let line = outline.clone(false);
+			line.name = '';
+			line.material = Canvas.outlinerHoverMaterial;
+			line.visible = true;
+			line.renderOrder = outline.renderOrder + 1;
+			line.no_export = true;
+			mesh.add(line);
+			Canvas.outliner_hover_lines.push(line);
+		}
+
+		if (node.forEachChild) {
+			node.forEachChild(addOutline, OutlinerElement);
+		} else if (node instanceof OutlinerElement) {
+			addOutline(node);
+		}
+	}
+	Blockbench.on('unselect_project unselect_mode', () => clearViewportHover());
+	window.addEventListener('blur', () => clearViewportHover());
 
 	var VueTreeItem = Vue.extend({
 		template: 
@@ -1250,6 +1290,8 @@ Interface.definePanels(function() {
 				:element_type="node.type"
 				@contextmenu.prevent.stop="node.showContextMenu($event)"
 				@click="node.clickSelect($event, true)"
+				@pointerenter="showViewportHover(node, $event)"
+				@pointerleave="clearViewportHover(node)"
 				:style="{'--color-scope': getScopeColor(node)}"
 				:title="node.title"
 				@dblclick.stop.self="!node.locked && renameOutliner(node)"
@@ -1294,6 +1336,9 @@ Interface.definePanels(function() {
 			outliner_colors: settings.outliner_colors,
 			markerColors
 		}},
+		beforeDestroy() {
+			clearViewportHover(this.node);
+		},
 		computed: {
 			indentation() {
 				return limitNumber(this.depth, 0, (this.width-100) / 16);
@@ -1303,6 +1348,8 @@ Interface.definePanels(function() {
 			}
 		},
 		methods: {
+			showViewportHover,
+			clearViewportHover,
 			isNodeDisplayed(node) {
 				return Outliner.isNodeDisplayed(node)
 			},
@@ -1591,6 +1638,7 @@ Interface.definePanels(function() {
 								}
 							} else if (distance > 6) {
 								active = true;
+								clearViewportHover();
 							}
 						} else {
 							if (e2) e2.preventDefault();

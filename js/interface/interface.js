@@ -578,14 +578,17 @@ Interface.CustomElements.NumericInput = function(id, data) {
 		slider.remove();
 	}
 
+	let dragged = false;
 	addEventListeners(slider, 'mousedown touchstart', e1 => {
-		if (data.readonly) return;
+		if (data.readonly || (e1.button !== undefined && e1.button !== 0)) return;
 		convertTouchEvent(e1);
+		dragged = false;
 		let last_difference = 0;
 		let move = e2 => {
 			convertTouchEvent(e2);
 			let difference = Math.trunc((e2.clientX - e1.clientX) / 10) * (data.step || 1);
 			if (difference != last_difference) {
+				dragged = true;
 				let value = Math.clamp((parseFloat(input.value) || 0) + (difference - last_difference), data.min, data.max);
 				input.value = trimFloatNumber(value, 8);
 				if (data.onChange) data.onChange(NumSlider.MolangParser.parse(input.value), e2);
@@ -594,11 +597,18 @@ Interface.CustomElements.NumericInput = function(id, data) {
 		}
 		let stop = e2 => {
 			removeEventListeners(document, 'mousemove touchmove', move);
-			removeEventListeners(document, 'mouseup touchend', stop);
+			removeEventListeners(document, 'mouseup touchend touchcancel', stop);
 		}
 		addEventListeners(document, 'mousemove touchmove', move);
-		addEventListeners(document, 'mouseup touchend', stop);
+		addEventListeners(document, 'mouseup touchend touchcancel', stop);
 	})
+	slider.addEventListener('click', event => {
+		if (data.readonly || dragged) return;
+		let bounds = slider.getBoundingClientRect();
+		let direction = event.clientX < bounds.left + bounds.width / 2 ? -1 : 1;
+		this.value = Math.clamp((this.value || 0) + direction * (data.step || 1), data.min, data.max);
+		if (data.onChange) data.onChange(this.value, event);
+	});
 	Object.defineProperty(this, 'value', {
 		get() {
 			return Math.clamp(NumSlider.MolangParser.parse(input.value), data.min, data.max)

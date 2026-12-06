@@ -1,5 +1,6 @@
 import { UpdateInfo } from 'electron-updater';
 import { addStartScreenSection } from './interface/start_screen';
+import { initializeMidiFighter } from './interface/midi_fighter';
 import { electron, app, fs, PathModule, currentwindow, shell, ipcRenderer, process, nativeImage, SystemInfo } from './native_apis';
 import { separateThousands } from './util/math_util';
 import { silentReject, wait } from './util/util';
@@ -23,6 +24,7 @@ app.setAppUserModelId('blockbench');
 
 
 export function initializeDesktopApp() {
+	void initializeMidiFighter();
 
 	//Setup
 	$(document.body).on('click auxclick', 'a[href]', (event) => {

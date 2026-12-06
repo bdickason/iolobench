@@ -1,6 +1,7 @@
 /dist/
 /dist-electron/
-/docs/
+/docs/*
+!/docs/architecture/
 /types/generated/
 .env
 .DS_store

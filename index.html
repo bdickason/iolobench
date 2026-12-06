@@ -8,7 +8,7 @@
 	<meta name="color-scheme" content="dark">
 	<meta name="robots" content="noindex">
 	<link rel="manifest" href="manifest.webmanifest">
-	<link rel="shortcut icon" href="favicon.png" type="image/x-icon" />
+	<link rel="shortcut icon" href="favicon.png" type="image/png" />
 	<link rel="apple-touch-icon" href="icon_full.png">
 	<link rel="stylesheet" href="css/w3.css">
 	<link rel="stylesheet" href="css/jquery-ui.min.css">
@@ -80,7 +80,10 @@
 	<header>
 		<ul id="mac_window_menu" hidden></ul>
 		<div id="corner_logo" class="app-drag-region">
-			<img class="blockbench_logo" src="assets/logo_text_white.svg" alt="Blockbench" />
+			<picture>
+				<source media="(max-width: 950px)" srcset="assets/iolobench-mark.png">
+				<img class="blockbench_logo" src="assets/iolobench-logo.png" alt="iolobench" />
+			</picture>
 		</div>
 		<ul id="menu_bar" class="scroll_horizontal"></ul>
 		<div id="title_bar_home_button" class="tool hidden" onclick="Interface.tab_bar.openNewTab()"><i class="material-icons icon">home</i></div>
