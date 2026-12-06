@@ -1,0 +1,5 @@
+# Display mode
+
+[display_mode.js](display_mode.js) defines `DisplaySlot`, `enterDisplaySettings`, `exitDisplaySettings` and `loadDisp`. [DisplayModePanel.vue](DisplayModePanel.vue) exposes the slot controls. [display_references.ts](display_references.ts) supplies display reference definitions.
+
+The project owns display settings. The display-mode scene and reference models provide a preview of how a model appears in a slot. Follow mode entry and exit when changing scene attachment, reference objects or camera behavior. Check the active format's display support and its codec for persistence. See [runtime and projects](../../docs/architecture/runtime-and-projects.md#mode-specific-state).

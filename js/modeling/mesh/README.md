@@ -1,0 +1,5 @@
+# Mesh tools
+
+[Add Mesh](add_mesh.ts) and [Import OBJ](import_obj.ts) cover interactive construction and import into editable meshes. [merge_split.ts](merge_split.ts), [knife_tool.js](knife_tool.js) and [loop_cut.ts](loop_cut.ts) handle topology edits. [seam_tool.ts](seam_tool.ts) changes edge seam metadata, and [proportional_edit.ts](proportional_edit.ts) computes weighted falloff for geometry edits. Extrusion and other shared actions start in [mesh_editing.js](../mesh_editing.js).
+
+The tools work against `Mesh.vertices`, `Mesh.faces`, face-local UVs and the project's mesh selection. [util.ts](util.ts) provides unordered edge comparison, and `transferMeshWeights` in [merge_split.ts](merge_split.ts) carries weights between meshes. [auto_fix.ts](auto_fix.ts) checks for overlaps and concave quads after relevant edits. Inspect how the action tracks new or removed elements for undo and how it migrates vertex-keyed state before changing topology. See [geometry and topology](../../../docs/architecture/geometry.md).

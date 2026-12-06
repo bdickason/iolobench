@@ -1,0 +1,7 @@
+# Outliner and element data
+
+[outliner.js](outliner.js) owns the tree UI, order and hierarchy operations, and `NodePreviewController`. Start with [OutlinerNode](abstract/outliner_node.ts) for the UUID registry and parenting, and [OutlinerElement](abstract/outliner_element.ts) for element registration, creation, selection and removal. [Group](types/group.js) implements group hierarchy and multi-selection.
+
+[Mesh and MeshFace](types/mesh.js) own keyed geometry, face UVs and mesh preview updates. [Cube and CubeFace](types/cube.js) own bounds and face or box UVs. [Face.getTexture](abstract/face.ts) resolves a face's texture through format rules, current project textures and the plugin hook. Start with the appropriate registered element type for its `getTypeBehavior`, serialization and preview controller.
+
+`Outliner.elements` and `Outliner.selected` expose active project lists. Mesh component selection lives in `Project.mesh_selection`. Three.js nodes are derived preview objects. Keep face keys, vertex keys, UV corners, picking order and preview buffers in sync across topology changes. See [geometry](../../docs/architecture/geometry.md), [selection](../../docs/architecture/selection-and-transforms.md) and [UV coordinates](../../docs/architecture/uv-and-textures.md).

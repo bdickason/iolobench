@@ -2,7 +2,7 @@
 
 ## Source map
 
-Start with the matching row. Search promising owner files for the action ID, setting key, or symbol before widening the search.
+Use the [documentation index](IOLOBENCH.md) for source routers and cross-directory walkthroughs. Use the matching row here for direct owner-file shortcuts, then search for the action ID, setting key, or symbol.
 
 | Task | Start here |
 | --- | --- |
@@ -27,6 +27,8 @@ Start with the matching row. Search promising owner files for the action ID, set
 | UI or input behavior | Check the affected interaction in the running app with `npm run dev` for Electron or `npm run serve` for web. Use the actual MIDI device for physical pad and LED checks. |
 
 The package currently has no automated test command. Use focused smoke checks for behavior that bundling or TypeScript cannot verify. Builds already print a short summary. For a verbose diagnostic run, capture stdout and stderr in a temporary log, keep the exit status, and read the matching errors or a short tail first.
+
+`npm run generate-docs` writes the generated API reference to `docs/reference/`. TypeDoc cleans that output directory on each run. The hand-maintained walkthroughs live in `docs/architecture/`.
 
 ## Subsystem notes
 

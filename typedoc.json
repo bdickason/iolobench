@@ -1,4 +1,5 @@
 {
+	"out": "docs/reference",
 	"entryPointStrategy": "expand",
 	"entryPoints": [
 		"types/custom",
