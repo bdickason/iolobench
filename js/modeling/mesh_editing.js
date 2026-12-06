@@ -42,9 +42,9 @@ export function uncorruptMesh() {
 
 SharedActions.add('delete', {
 	condition: () => Modes.edit && Prop.active_panel == 'preview' && Mesh.selected[0] && Project.mesh_selection[Mesh.selected[0].uuid],
-	run() {
+	run(event = window.event) {
 		let meshes = Mesh.selected.slice();
-		let keep_vertices = BarItems.delete.keybind.additionalModifierTriggered(event, 'keep_vertices');
+		let keep_vertices = BarItems.delete.keybind.additionalModifierTriggered(event ?? {}, 'keep_vertices');
 		Undo.initEdit({elements: meshes, outliner: true, selection: true})
 
 		Mesh.selected.forEach(mesh => {

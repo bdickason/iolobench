@@ -33,3 +33,5 @@ As we modify existing systems, record useful architectural discoveries here. Kee
 - iolobench's header and About dialog use `assets/iolobench-logo.png`. The compact header and loading screen use `assets/iolobench-mark.png`. Electron Builder uses the icons in `build/`, while Electron at runtime and the web app use the root icon files.
 
 - On macOS, Cmd+Tab uses the app bundle icon. `scripts/dev_electron.js` gives development launches a temporary iolobench bundle using `build/icon.icns`.
+
+- `js/interface/midi_fighter.ts` connects the Spectra through desktop Web MIDI. Its physical note map and LED velocities were checked on the connected unit. Dialog pads invoke the existing buttons so disabled controls and message box checkbox results follow the normal click behavior.
