@@ -35,3 +35,5 @@ As we modify existing systems, record useful architectural discoveries here. Kee
 - On macOS, Cmd+Tab uses the app bundle icon. `scripts/dev_electron.js` gives development launches a temporary iolobench bundle using `build/icon.icns`.
 
 - `js/interface/midi_fighter.ts` connects the Spectra through desktop Web MIDI. Its physical note map and LED velocities were checked on the connected unit. Dialog pads invoke the existing buttons so disabled controls and message box checkbox results follow the normal click behavior.
+
+- MIDI Fighter pad 16 holds `Pressing.midi_precision` for spatial and rotation snapping and acts as Cancel in dialogs. The drag interval helpers combine that state with Cmd and the touch keyboard overrides.

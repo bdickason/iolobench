@@ -196,7 +196,7 @@ new TransformerModule('edit', {
 
 		if (tool_id === 'move_tool') {
 
-			var snap_factor = canvasGridSize(event.shiftKey || Pressing.overrides.shift, event.ctrlOrCmd || Pressing.overrides.ctrl)
+			var snap_factor = getSpatialInterval(event)
 			return Math.round( point[axis] / snap_factor ) * snap_factor;
 			
 		} else if (tool_id === 'resize_tool') {
@@ -205,7 +205,7 @@ new TransformerModule('edit', {
 				if (second_axis == 'y') {axis = 'y';} else
 				if (second_axis == 'z') {axis = 'x';}
 			}
-			var snap_factor = canvasGridSize(event.shiftKey || Pressing.overrides.shift, event.ctrlOrCmd || Pressing.overrides.ctrl)
+			var snap_factor = getSpatialInterval(event)
 			let move_value = point[axis];
 			if (axis == 'e') move_value = point.length() * Math.sign(point.y||point.x);
 			move_value = Math.round( move_value / snap_factor ) * snap_factor;
@@ -218,7 +218,7 @@ new TransformerModule('edit', {
 				if (second_axis == 'y') {axis = 'y';} else
 				if (second_axis == 'z') {axis = 'x';}
 			}
-			var snap_factor = canvasGridSize(event.shiftKey || Pressing.overrides.shift, event.ctrlOrCmd || Pressing.overrides.ctrl)
+			var snap_factor = getSpatialInterval(event)
 			let move_value = point[axis];
 			if (axis == 'e') move_value = point.length() * Math.sign(point.y||point.x);
 			move_value = Math.round( move_value / snap_factor ) * snap_factor;
@@ -234,7 +234,7 @@ new TransformerModule('edit', {
 
 		} else if (tool_id === 'pivot_tool') {
 
-			var snap_factor = canvasGridSize(event.shiftKey || Pressing.overrides.shift, event.ctrlOrCmd || Pressing.overrides.ctrl)
+			var snap_factor = getSpatialInterval(event)
 			return Math.round( point[axis] / snap_factor ) * snap_factor;
 		}
 

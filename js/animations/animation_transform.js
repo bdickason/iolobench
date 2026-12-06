@@ -46,7 +46,7 @@ new TransformerModule('animation', {
 		return true;
 	},
 	calculateOffset(context) {
-		let {point, axis, angle} = context;
+		let {point, axis, angle, event} = context;
 		
 		if (!Animation.selected) {
 			Blockbench.showQuickMessage('message.no_animation_selected')
@@ -60,7 +60,7 @@ new TransformerModule('animation', {
 		} else {
 			value = point[axis]
 			if (axis == 'e') value = point.length() * Math.sign(point.y||point.x);
-			var round_num = canvasGridSize(event.shiftKey || Pressing.overrides.shift, event.ctrlOrCmd || Pressing.overrides.ctrl)
+			var round_num = getSpatialInterval(event)
 			if (tool_id === 'resize_tool') {
 				value *= context.direction * 0.1;
 				round_num *= 0.1;

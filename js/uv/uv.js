@@ -3584,7 +3584,7 @@ Interface.definePanels(function() {
 							step_y = (scope.inner_height / scope.texture.height / snap);
 
 						} else if (snap == undefined) {
-							snap = UVEditor.grid / canvasGridSize(e1.shiftKey || Pressing.overrides.shift, e1.ctrlOrCmd || Pressing.overrides.ctrl);
+							snap = UVEditor.grid / getSpatialInterval(e1);
 	
 							step_x = (scope.inner_width / UVEditor.getResolution(0) / snap);
 							step_y = (scope.inner_height / UVEditor.getResolution(1) / snap);
