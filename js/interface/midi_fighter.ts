@@ -7,26 +7,34 @@ const note_on = 0x92;
 const note_off = 0x82;
 const pads = new Map([
 	[48, 'undo'], [49, 'redo'], [50, 'delete'], [51, 'export_over'],
-	[44, 'object'], [45, 'face'], [46, 'edge'], [47, 'vertex'],
-	[40, 'move_tool'], [41, 'resize_tool'], [42, 'rotate_tool'], [43, null],
-	[36, null], [37, null], [38, 'cancel'], [39, 'confirm'],
+	[44, 'move_tool'], [45, 'resize_tool'], [46, 'rotate_tool'], [47, null],
+	[40, 'object'], [41, 'face'], [42, 'edge'], [43, 'vertex'],
+	[36, null], [37, null], [38, 'confirm'], [39, 'cancel'],
 ]);
 const selection_modes = ['object', 'face', 'edge', 'vertex'];
 const tools = ['move_tool', 'resize_tool', 'rotate_tool'];
-const edit_actions = ['undo', 'redo', 'delete', 'export_over'];
 
-// The legacy Spectra LED palette verified on the connected unit.
+// The legacy Spectra LED palette used by the connected unit.
 const led = {
 	off: 1,
 	red: 13,
-	green: 61,
+	dim_red: 19,
 	amber: 25,
 	dim_amber: 31,
+	green: 61,
+	dim_green: 67,
 	blue: 85,
 	dim_blue: 91,
 	purple: 97,
 	dim_purple: 103,
 };
+
+const edit_action_colors = new Map([
+	['undo', {dim: led.dim_amber, bright: led.amber}],
+	['redo', {dim: led.dim_amber, bright: led.amber}],
+	['delete', {dim: led.dim_red, bright: led.red}],
+	['export_over', {dim: led.dim_green, bright: led.green}],
+]);
 
 // Temporary diagnostics while the prototype is being tested on hardware.
 const log_messages = true;
@@ -64,14 +72,15 @@ export async function initializeMidiFighter() {
 			if (action === 'confirm' && dialogButton(dialog, action)) return led.green;
 			return led.off;
 		}
-		if (edit_actions.includes(action)) {
-			return (flashes.get(note) ?? 0) > performance.now() ? led.amber : led.dim_amber;
+		const edit_colors = edit_action_colors.get(action);
+		if (edit_colors) {
+			return (flashes.get(note) ?? 0) > performance.now() ? edit_colors.bright : edit_colors.dim;
 		}
 		if (selection_modes.includes(action)) {
-			return BarItems.selection_mode.value === action ? led.blue : led.dim_blue;
+			return BarItems.selection_mode.value === action ? led.purple : led.dim_purple;
 		}
 		if (tools.includes(action)) {
-			return Toolbox.selected?.id === action ? led.purple : led.dim_purple;
+			return Toolbox.selected?.id === action ? led.blue : led.dim_blue;
 		}
 		return led.off;
 	}
@@ -94,17 +103,16 @@ export async function initializeMidiFighter() {
 		}
 	}
 
-	function releaseLights() {
+	function turnOffLights() {
 		flashes.clear();
 		try {
 			if (output?.state === 'connected') {
-				for (const note of led_colors.keys()) {
-					// Velocity zero relinquishes host control of the pad color.
-					output.send([note_on, note, 0]);
+				for (const [note, color] of led_colors) {
+					if (color !== led.off) output.send([note_on, note, led.off]);
 				}
 			}
 		} catch (error) {
-			console.warn('[MIDI Fighter] Could not release LED control', error);
+			console.warn('[MIDI Fighter] Could not turn off LEDs', error);
 		}
 		led_colors.clear();
 	}
@@ -134,9 +142,10 @@ export async function initializeMidiFighter() {
 				if (Dialog.open === dialog) button?.click();
 			}
 		} else if (!open_interface) {
-			if (edit_actions.includes(action) || tools.includes(action)) {
+			const is_edit_action = edit_action_colors.has(action);
+			if (is_edit_action || tools.includes(action)) {
 				BarItems[action].trigger();
-				if (edit_actions.includes(action)) flashes.set(note, performance.now() + 150);
+				if (is_edit_action) flashes.set(note, performance.now() + 150);
 			} else if (selection_modes.includes(action)) {
 				const selection = BarItems.selection_mode;
 				if (BARS.condition(selection.condition, selection)) selection.change(action);
@@ -157,7 +166,7 @@ export async function initializeMidiFighter() {
 			console.info('[MIDI Fighter]', input ? 'Connected to ' + input.name : 'Disconnected');
 		}
 		if (output !== next_output) {
-			releaseLights();
+			turnOffLights();
 			window.clearInterval(led_timer);
 			output = next_output;
 			if (output) {
@@ -169,8 +178,8 @@ export async function initializeMidiFighter() {
 	}
 
 	window.addEventListener('focus', updateLights);
-	window.addEventListener('blur', releaseLights);
-	window.addEventListener('pagehide', releaseLights);
+	window.addEventListener('blur', turnOffLights);
+	window.addEventListener('pagehide', turnOffLights);
 	midi.addEventListener('statechange', refreshPorts);
 	refreshPorts();
 }
