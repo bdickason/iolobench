@@ -10,6 +10,8 @@
 
 `Preview.raycast` tests visible, eligible scene objects and mode-specific point and outline helpers. It resolves triangle hits to model face keys, point hits to vertex keys and line hits to endpoint pairs. `Preview.click` respects gizmo hover, current tool conditions, selection modifiers and object, face, cluster, edge or vertex mode. For example, a single vertex pick replaces the component vertex list and clears edge and face lists. A face pick can populate both face and vertex lists so geometry tools can consume the selected positions. [Preview](../../js/preview/preview.ts), [Triangle-to-face mapping](../../js/util/util.js)
 
+Holding MIDI Fighter pad 16 enables individual multi-select for viewport and Outliner clicks. The same held state enables fine snapping during transform drags. [Spectra mapping](../../js/interface/midi_fighter.ts), [OutlinerElement](../../js/outliner/abstract/outliner_element.ts), [Transform and snapping](../../js/modeling/transform.js)
+
 `updateSelection` reconciles node flags with project selection, prunes stale mesh keys, refreshes preview-controller highlights and UV panel data, and updates the transform gizmo. The Outliner, viewport and UV editor reach the same model selection through different entry points. Selection history is optional and distinct from an edit that explicitly saves selection. [Selection reconciliation](../../js/misc.js), [Undo and redo](undo-and-redo.md)
 
 ## Trace moving a mesh vertex

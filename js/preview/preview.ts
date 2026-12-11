@@ -1038,7 +1038,7 @@ export class Preview {
 			let data = _data as RaycastResult;
 			this.selection.click_target = data;
 
-			let multi_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'multi_select');
+			let multi_select = Pressing.midi_modifier || Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'multi_select');
 			let group_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'group_select');
 			let loop_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'loop_select');
 

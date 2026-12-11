@@ -1,4 +1,5 @@
 import { Blockbench } from "../../api";
+import { Pressing } from "../../misc";
 import { Property } from "../../util/property";
 import { OutlinerNode } from "./outliner_node";
 
@@ -177,7 +178,7 @@ export abstract class OutlinerElement extends OutlinerNode {
 			})
 
 		//Control
-		} else if (event && allow_multi_select && (event.ctrlOrCmd || event.shiftKey || Pressing.overrides.ctrl || Pressing.overrides.shift)) {
+		} else if (event && allow_multi_select && (event.ctrlOrCmd || event.shiftKey || Pressing.overrides.ctrl || Pressing.overrides.shift || Pressing.midi_modifier)) {
 			if (Outliner.selected.includes(this)) {
 				this.unselect(true);
 			} else {

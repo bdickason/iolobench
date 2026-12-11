@@ -10,7 +10,7 @@ export const Pressing = {
 	shift: false,
 	ctrl: false,
 	alt: false,
-	midi_precision: false,
+	midi_modifier: false,
 	overrides: {
 		shift: false,
 		ctrl: false,

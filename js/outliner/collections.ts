@@ -1,6 +1,6 @@
 import { Animation } from "../animations/animation";
 import { SharedActions } from "../interface/shared_actions";
-import { Prop } from "../misc";
+import { Pressing, Prop } from "../misc";
 import { guid } from "../util/math_util";
 import { Property } from "../util/property";
 import { Toolbar } from '../interface/toolbars'
@@ -77,7 +77,8 @@ export class Collection {
 	}
 	select(event?: KeyboardEvent | MouseEvent): this {
 		this.selected = true;
-		if ((!(event?.shiftKey || Pressing.overrides.shift) && !(event?.ctrlOrCmd || Pressing.overrides.ctrl)) || Modes.animate) {
+		let multi_select = event?.shiftKey || Pressing.overrides.shift || event?.ctrlOrCmd || Pressing.overrides.ctrl || (event && Pressing.midi_modifier);
+		if (!multi_select || Modes.animate) {
 			unselectAllElements();
 			Collection.all.forEach(c => c.selected = false);
 		}

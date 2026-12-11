@@ -53,7 +53,7 @@ The package currently has no automated test command. Use focused smoke checks fo
 ### MIDI Fighter
 
 - The Spectra connects through desktop Web MIDI. Its physical note map and LED velocities were checked on the connected unit. Dialog pads invoke the existing buttons so disabled controls and message box checkbox results follow the normal click behavior.
-- Pad 16 holds `Pressing.midi_precision` for spatial and rotation snapping and acts as Cancel in dialogs. The drag interval helpers combine that state with Cmd and the touch keyboard overrides.
+- Pad 16 holds `Pressing.midi_modifier` for spatial and rotation snapping and individual multi-select in the viewport and Outliner. The selection handlers read that state alongside the existing pointer modifiers. Pad 16 acts as Cancel in dialogs.
 
 ### Branding
 

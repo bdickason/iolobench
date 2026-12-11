@@ -605,12 +605,12 @@ export function getSelectedMovingElements() {
 }
 
 export function getSpatialInterval(event = 0) {
-	return canvasGridSize(event.shiftKey || Pressing.overrides.shift, event.ctrlOrCmd || Pressing.overrides.ctrl || (event && Pressing.midi_precision));
+	return canvasGridSize(event.shiftKey || Pressing.overrides.shift, event.ctrlOrCmd || Pressing.overrides.ctrl || (event && Pressing.midi_modifier));
 }
 //Rotate
 export function getRotationInterval(event) {
 	if (Format.rotation_snap) return 22.5;
-	let fine = event.ctrlOrCmd || Pressing.overrides.ctrl || Pressing.midi_precision;
+	let fine = event.ctrlOrCmd || Pressing.overrides.ctrl || Pressing.midi_modifier;
 	if ((event.shiftKey || Pressing.overrides.shift) && fine) {
 		return 0.25;
 	} else if (event.shiftKey || Pressing.overrides.shift) {

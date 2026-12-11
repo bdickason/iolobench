@@ -73,7 +73,7 @@ export async function initializeMidiFighter() {
 			if (action === 'confirm' && dialogButton(dialog, action)) return led.green;
 			return led.off;
 		}
-		if (action === 'precision') return Pressing.midi_precision ? led.amber : led.dim_amber;
+		if (action === 'precision') return Pressing.midi_modifier ? led.amber : led.dim_amber;
 		const edit_colors = edit_action_colors.get(action);
 		if (edit_colors) {
 			return (flashes.get(note) ?? 0) > performance.now() ? edit_colors.bright : edit_colors.dim;
@@ -120,7 +120,7 @@ export async function initializeMidiFighter() {
 	}
 
 	function onFocusLost() {
-		Pressing.midi_precision = false;
+		Pressing.midi_modifier = false;
 		held.clear();
 		turnOffLights();
 	}
@@ -135,7 +135,7 @@ export async function initializeMidiFighter() {
 		if (status === note_off || (status === note_on && velocity === 0)) {
 			held.delete(note);
 			if (action === 'precision') {
-				Pressing.midi_precision = false;
+				Pressing.midi_modifier = false;
 				updateLights();
 			}
 			return;
@@ -156,7 +156,7 @@ export async function initializeMidiFighter() {
 		} else if (!open_interface) {
 			const is_edit_action = edit_action_colors.has(action);
 			if (action === 'precision') {
-				Pressing.midi_precision = true;
+				Pressing.midi_modifier = true;
 			} else if (is_edit_action || tools.includes(action)) {
 				BarItems[action].trigger();
 				if (is_edit_action) flashes.set(note, performance.now() + 150);
@@ -174,7 +174,7 @@ export async function initializeMidiFighter() {
 		if (input !== next_input) {
 			if (input) input.onmidimessage = null;
 			input = next_input;
-			Pressing.midi_precision = false;
+			Pressing.midi_modifier = false;
 			held.clear();
 			flashes.clear();
 			if (input) input.onmidimessage = onMessage;
