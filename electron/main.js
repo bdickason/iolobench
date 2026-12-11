@@ -15,6 +15,35 @@ remote.initialize();
 let all_wins = [];
 let orig_win;
 let load_project_data;
+const localApp = app.commandLine.hasSwitch('iolobench-local-app');
+let restartWindow;
+
+function focusWindow(win) {
+	if (win.isMinimized()) win.restore();
+	app.focus({ steal: true });
+	win.focus();
+}
+
+function restartLocalApp() {
+	if (restartWindow) return;
+	restartWindow = all_wins[0];
+	if (restartWindow) {
+		focusWindow(restartWindow);
+		restartWindow.close();
+	}
+}
+
+if (localApp) {
+	app.on('will-quit', () => {
+		if (restartWindow) app.relaunch({ args: [] });
+	});
+	ipcMain.on('window-close-canceled', event => {
+		if (restartWindow?.webContents === event.sender) restartWindow = undefined;
+	});
+	app.on('activate', () => {
+		if (all_wins.length) focusWindow(all_wins[0]);
+	});
+}
 
 (() => {
 	// Allow advanced users to specify a custom userData directory.
@@ -59,13 +88,13 @@ if (LaunchSettings.get('hardware_acceleration') == false) {
 }
 
 function createWindow(second_instance, options = {}) {
-	if (app.requestSingleInstanceLock && !app.requestSingleInstanceLock()) {
+	if (!localApp && app.requestSingleInstanceLock && !app.requestSingleInstanceLock()) {
 		app.quit()
 		return;
 	}
 	let native_frame = LaunchSettings.get('native_window_frame') === true;
 	let win_options = {
-		icon: path.join(app.getAppPath(), process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+		icon: path.join(__dirname, '..', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
 		show: false,
 		backgroundColor: '#21252b',
 		frame: native_frame,
@@ -91,12 +120,17 @@ function createWindow(second_instance, options = {}) {
 	all_wins.push(win);
 
 	remote.enable(win.webContents)
+	if (localApp) {
+		win.webContents.on('console-message', ({ level, message, lineNumber, sourceId }) => {
+			console.log(`[renderer:${level}] ${message} (${sourceId}:${lineNumber})`);
+		});
+	}
 
 	if (process.platform === 'darwin') {
 
 		let template = [
 			{
-				"label": "Blockbench",
+				"label": localApp ? "iolobench" : "Blockbench",
 				"submenu": [
 					{
 						"role": "hide"
@@ -110,6 +144,11 @@ function createWindow(second_instance, options = {}) {
 					{
 						"type": "separator"
 					},
+					...(localApp ? [
+						{ label: 'Restart', click: restartLocalApp },
+						{ label: 'Show Logs', click: () => shell.openPath(app.getPath('logs')) },
+						{ type: 'separator' },
+					] : []),
 					{
                         "role": "quit"
 					}
@@ -176,6 +215,10 @@ function createWindow(second_instance, options = {}) {
 	});
 	win.on('closed', () => {
 		all_wins.splice(all_wins.indexOf(win), 1);
+		if (restartWindow === win && all_wins.length) {
+			restartWindow = undefined;
+			setImmediate(restartLocalApp);
+		}
 		win = null;
 	})
 	if (second_instance === true) {
@@ -188,7 +231,12 @@ app.commandLine.appendSwitch('ignore-gpu-blacklist')
 app.commandLine.appendSwitch('ignore-gpu-blocklist')
 app.commandLine.appendSwitch('enable-accelerated-video')
 
-app.on('second-instance', function (event, argv, cwd) {
+app.on('second-instance', function (event, argv, cwd, data) {
+	if (localApp) {
+		if (data?.restart) restartLocalApp();
+		else if (all_wins.length) focusWindow(all_wins[0]);
+		return;
+	}
 	process.argv = argv;
 	let win = all_wins.find(win => !win.isDestroyed());
 	if (win && argv[argv.length-1 || 1] && argv[argv.length-1 || 1].substr(0, 2) !== '--') {
@@ -272,10 +320,10 @@ ipcMain.on('open-in-default-app', async (event, path) => {
 
 app.on('ready', () => {
 
-	const dev_mode = !app.isPackaged;
+	const dev_mode = localApp || !app.isPackaged;
 
-	if (!app.isPackaged && app.dock) {
-		app.dock.setIcon(path.join(app.getAppPath(), 'icon_full.png'));
+	if (dev_mode && app.dock) {
+		app.dock.setIcon(path.join(__dirname, '../icon_full.png'));
 	}
 	createWindow();
 

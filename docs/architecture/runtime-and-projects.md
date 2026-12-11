@@ -6,6 +6,8 @@
 
 The renderer combines ES imports with registered globals. `Project` resolves to the active project, `Undo` to that project's history, and `Format` supplies the active editing capabilities. An asynchronous callback that works on a particular document can use `ModelProject.whenNextOpen` to defer work until the project is selected. The project selection path drains the queued callbacks. [Project state](../../js/io/project.ts), [Undo accessor](../../js/undo.js), [Format capabilities](../../js/io/format.ts)
 
+The installed macOS development app acquires Electron's single-instance lock in its signed entry point, builds the renderer in the checkout, and loads the checkout's desktop main process. The application menu and CLI request the same restart. The main process closes windows in order and schedules the replacement only when Electron reaches `will-quit`. The renderer uses the regular unsaved-work dialog and tells the main process when a close is canceled. [Installed entry point](../../scripts/mac_dev_entry.mjs), [Desktop main process](../../electron/main.js), [Renderer close handling](../../js/desktop.ts)
+
 ## Project state and file boundaries
 
 - `ModelProject` holds model elements, groups, hierarchy, texture list, UV dimensions, animation data and editor state including component selection. `ProjectData` stores runtime objects keyed by project UUID, including the model scene node, a UUID-to-Three.js-node map and the undo instance. `loadEditorState` rebuilds the active Outliner UUID lookup, binds panel data and attaches the project's model to the shared scene. [Project state](../../js/io/project.ts)

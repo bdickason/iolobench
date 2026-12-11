@@ -140,6 +140,7 @@
 		"dev": "node ./build.js --target=electron --watch --launch",
 		"serve": "node ./build.js --target=web --serve",
 		"electron": "node ./scripts/dev_electron.js",
+		"install-macos-dev": "node ./scripts/dev_electron.js --install-macos",
 		"build-web": "node ./build.js --target=web",
 		"build-electron": "node ./build.js --target=electron",
 		"build-test-portable": "npm run build-electron && electron-builder --windows portable --publish=never",

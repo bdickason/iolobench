@@ -30,6 +30,20 @@ The package currently has no automated test command. Use focused smoke checks fo
 
 `npm run generate-docs` writes the generated API reference to `docs/reference/`. TypeDoc cleans that output directory on each run. The hand-maintained walkthroughs live in `docs/architecture/`.
 
+## Local macOS app
+
+From this checkout with dependencies installed, run `npm run install-macos-dev` once. It installs `~/Applications/iolobench.app` and `~/.local/bin/iolobench`. Make sure `~/.local/bin` is on your shell's `PATH`. Search for **iolobench** in os4 Launcher, or open the app in Finder. macOS launches it on demand, independently of a terminal.
+
+The app runs the existing Electron renderer build on each launch using the absolute Node path recorded during setup. It then loads the Electron main process and renderer from this checkout. After editing code, choose **iolobench → Restart** or run `iolobench restart` from any directory. The CLI opens the app if it is closed. A running instance handles the request and prompts for unsaved work as each window closes. Cancel stops the restart and keeps that window open. Earlier windows may already have closed. The command returns when macOS accepts the launch request, which can be before a save prompt or rebuild completes.
+
+Use **iolobench → Show Logs**, `iolobench logs`, or `tail -f ~/Library/Logs/iolobench/main.log` for build, main-process, and renderer output. The installed app uses its own settings and backups in `~/Library/Application Support/iolobench`. The existing `npm run dev` watch workflow still uses its terminal-launched app and previous profile. Use one build workflow at a time because the watch, web, and installed app builds write the same `dist/bundle.js`.
+
+### Local signing
+
+The installer copies the Electron runtime from `node_modules`, adds the icon, sets bundle ID `local.iolobench`, and signs the finished bundle ad hoc. To check it, run `codesign --verify --deep --strict --verbose=1 ~/Applications/iolobench.app`. The working source and build output are outside the bundle's signature seal, so editing them or restarting the app requires no signing. A Finder rename of the outer `.app` directory does not change the embedded identity, but the CLI expects the installed path. Changes to the bundle's executable, metadata, or sealed resources require signing the bundle again. Ad hoc identity is tied to the signed code, so macOS privacy permissions may need to be granted again after a bundle change. The new bundle has its own permissions independently of Blockbench.
+
+If the checkout moves, the recorded Node executable is removed, or Electron or the installed launcher needs updating, quit iolobench, move `~/Applications/iolobench.app` and `~/.local/bin/iolobench` aside, and rerun the installer from the intended checkout with the intended Node version. The profile lives outside the install locations.
+
 ## Subsystem notes
 
 ### Viewport and Outliner
@@ -58,4 +72,4 @@ The package currently has no automated test command. Use focused smoke checks fo
 ### Branding
 
 - The header and About dialog use [iolobench-logo.png](assets/iolobench-logo.png). The compact header and loading screen use [iolobench-mark.png](assets/iolobench-mark.png). Electron Builder uses the icons in [build/](build/), while Electron at runtime and the web app use the root icon files.
-- On macOS, Cmd+Tab uses the app bundle icon. The development launcher gives Electron a temporary iolobench bundle using [build/icon.icns](build/icon.icns).
+- On macOS, Cmd+Tab uses [build/icon.icns](build/icon.icns) in the Electron bundle. The development launcher uses a temporary copy for `npm run dev` and installs a persistent copy for the local app.
