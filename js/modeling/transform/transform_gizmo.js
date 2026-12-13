@@ -1354,7 +1354,8 @@ import { TransformerModule } from "./transform_modules";
 						if ( planeIntersect ) {
 							offset.copy( planeIntersect.point );
 							if (TransformerModule.active) {
-								TransformerModule.active.dispatchPointerDown({event});
+								let angle = Toolbox.selected.transformerMode === 'rotate' ? getRotationAngle(offset.clone()) : undefined;
+								TransformerModule.active.dispatchPointerDown({event, angle});
 							}
 							if (Toolbox.selected.id !== 'pivot_tool') {
 								Canvas.outlineObjects(Outliner.selected);
@@ -1364,6 +1365,16 @@ import { TransformerModule } from "./transform_modules";
 						_dragging = true;
 					}
 				}
+			}
+			function getRotationAngle(position) {
+				position.sub(worldPosition).removeEuler(worldRotation);
+				if (scope.axis == 'E') {
+					position.applyMatrix4(new THREE.Matrix4().copy(_gizmo[ _mode ].activePlane.matrix).invert());
+				}
+				let {x, y, z} = position;
+				if (scope.axis == 'X') return Math.radToDeg(Math.atan2(z, y));
+				if (scope.axis == 'Y') return Math.radToDeg(Math.atan2(x, z));
+				return Math.radToDeg(Math.atan2(y, x));
 			}
 			function onPointerMove( event ) {
 
@@ -1397,22 +1408,9 @@ import { TransformerModule } from "./transform_modules";
 
 				} else {
 
-					point.sub( worldPosition );
-					point.removeEuler(worldRotation);
-
+					angle = getRotationAngle(point);
 					if (scope.axis == 'E') {
-						let matrix = new THREE.Matrix4().copy(_gizmo[ _mode ].activePlane.matrix).invert();
-						point.applyMatrix4(matrix)
-						angle = Math.radToDeg( Math.atan2( point.y, point.x ) )
 						rotate_normal = Preview.selected.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(-1);
-
-					} else {
-						var rotations = [
-							Math.atan2( point.z, point.y ),
-							Math.atan2( point.x, point.z ),
-							Math.atan2( point.y, point.x )
-						]
-						angle = Math.radToDeg( rotations[axisNumber] )
 					}
 				}
 

@@ -17,6 +17,7 @@ export abstract class OutlinerElement extends OutlinerNode {
 	allow_mirror_modeling?: boolean
 	declare faces?: Record<string, Face>
 	static animator?: BoneAnimator
+	static opacityAnimator?: typeof GeneralAnimator
 	static isParent: false
 	static all: OutlinerElement[]
 	static selected: OutlinerElement[]
@@ -46,7 +47,7 @@ export abstract class OutlinerElement extends OutlinerNode {
 				i--;
 			}
 		}
-		if ('animator' in (this.constructor as any)) {
+		if ('animator' in this.constructor || 'opacityAnimator' in this.constructor) {
 			Animator.animations.forEach(animation => {
 				if (animation.animators && animation.animators[this.uuid]) {
 					animation.removeAnimator(this.uuid);
@@ -131,7 +132,8 @@ export abstract class OutlinerElement extends OutlinerNode {
 		return copy;
 	}
 	select(event?: Event, is_outliner_click?: boolean): false | this {
-		if (Modes.animate && !(this.constructor as typeof OutlinerElement).animator) {
+		const type = this.constructor as typeof OutlinerElement;
+		if (Modes.animate && !type.animator && !type.opacityAnimator) {
 			Blockbench.showQuickMessage('message.group_required_to_animate');
 			return false;
 		}
@@ -177,7 +179,7 @@ export abstract class OutlinerElement extends OutlinerNode {
 			})
 
 		//Control
-		} else if (event && allow_multi_select && (event.ctrlOrCmd || event.shiftKey || Pressing.overrides.ctrl || Pressing.overrides.shift)) {
+		} else if (event && allow_multi_select && (Pressing.isMultiSelect(event) || event.shiftKey || Pressing.overrides.shift)) {
 			if (Outliner.selected.includes(this)) {
 				this.unselect(true);
 			} else {
@@ -196,6 +198,9 @@ export abstract class OutlinerElement extends OutlinerNode {
 			if (settings.outliner_reveal_on_select.value) {
 				this.showInOutliner()
 			}
+		}
+		if (Animator.open && BBAnimation.selected && type.opacityAnimator && this.selected) {
+			BBAnimation.selected.getBoneAnimator(this)?.select(true);
 		}
 		Blockbench.dispatchEvent('added_to_selection', {added: just_selected})
 		TickUpdates.selection = true;
@@ -218,6 +223,9 @@ export abstract class OutlinerElement extends OutlinerNode {
 		return this;
 	}
 	unselect(unselect_parent?: boolean) {
+		if (Animator.open && Timeline.selected_animator?.type == 'opacity' && Timeline.selected_animator.element == this) {
+			Timeline.selected_animator.selected = false;
+		}
 		Project.selected_elements.remove(this);
 		this.selected = false;
 		if (UVEditor.selected_element_faces[this.uuid]) {

@@ -1,3 +1,5 @@
+import { stackOpacity } from './opacity';
+import { updateOpacity } from '../preview/opacity';
 import MolangParser from "molangjs";
 import Wintersky from 'wintersky';
 import { Mode } from "../modes";
@@ -12,6 +14,7 @@ export const Animator = {
 		return obj;
 	},
 	open: false,
+	sampling_pose: false,
 	get animations() {return Animation.all},
 	get selected() {return Animation.selected},
 	MolangParser: new MolangParser(),
@@ -98,7 +101,10 @@ export const Animator = {
 		}
 	},
 	showDefaultPose(reduced_updates) {
+		// Switching projects can detach the scene before Animate exits.
+		if (!Project) return;
 		[...Group.all, ...Outliner.elements].forEach(node => {
+			if (node.mesh?.previewOpacity != null) node.mesh.previewOpacity = undefined;
 			if (!node.constructor.animator) return;
 			var mesh = node.mesh;
 			if (mesh.fix_rotation) mesh.rotation.copy(mesh.fix_rotation);
@@ -113,6 +119,7 @@ export const Animator = {
 				Mesh.preview_controller.updateGeometry(mesh);
 			}
 		}
+		if (!reduced_updates) updateOpacity();
 		Blockbench.dispatchEvent('display_default_pose', {reduced_updates});
 		if (!reduced_updates) Canvas.scene.updateMatrixWorld()
 	},
@@ -129,6 +136,8 @@ export const Animator = {
 		}
 	},
 	showMotionTrail(target, fast = false) {
+		// A hidden trail may belong to a selection that no longer exists.
+		Animator.motion_trail.clear();
 		if (!target) {
 			target = Project.motion_trail_lock && OutlinerNode.uuids[Project.motion_trail_lock];
 			if (!target) {
@@ -136,7 +145,7 @@ export const Animator = {
 			}
 		}
 		if (!target) return;
-		if (!settings.motion_trails.value) return;
+		if (!settings.motion_trails.value || !Animation.selected) return;
 		let animation = Animation.selected;
 		let currentTime = Timeline.time;
 		let step = Timeline.getStep();
@@ -218,9 +227,6 @@ export const Animator = {
 
 		var line = new THREE.Line(geometry, Canvas.outlineMaterial);
 		line.no_export = true;
-		Animator.motion_trail.children.forEachReverse(child => {
-			Animator.motion_trail.remove(child);
-		})
 		Animator.motion_trail.add(line);
 
 		let point_material = new THREE.PointsMaterial({size: 4, sizeAttenuation: false, color: Canvas.outlineMaterial.color})
@@ -312,6 +318,9 @@ export const Animator = {
 			}
 		}
 	},
+	// Sample local percentages independently of bones. Only visit existing tracks,
+	// so a large model needs no animator or transform state for unkeyed surfaces.
+	stackOpacity,
 	stackAnimations(animations, in_loop, controller_blend_values = {}, options = {}) {
 		if (animations.length > 1 && Animation.selected && animations.includes(Animation.selected)) {
 			// Ensure selected animation is applied last so that transform gizmo gets correct pre rotation
@@ -319,6 +328,30 @@ export const Animator = {
 			animations.remove(Animation.selected);
 			animations.push(Animation.selected);
 		}
+		// Only the pose uses cadence. Effects and playback need the continuous clock.
+		const previous = Animator.sampling_pose;
+		Animator.sampling_pose = true;
+		try {
+			Animator.stackPoses(animations, in_loop, controller_blend_values);
+		} finally {
+			Animator.sampling_pose = previous;
+		}
+		Canvas.scene.updateMatrixWorld();
+
+		Animator.resetLastValues();
+
+		// Effects
+		if (options.effects != false) {
+			Animator.resetParticles(true);
+			animations.forEach(animation => {
+				if (animation.animators.effects) {
+					animation.animators.effects.displayFrame(in_loop);
+				}
+			})
+		}
+	},
+	stackPoses(animations, in_loop, controller_blend_values) {
+		Animator.stackOpacity(animations, controller_blend_values);
 		Group.all.concat(Outliner.elements).forEach(node => {
 			if (!node.constructor.animator) return;
 			Animator.resetLastValues();
@@ -328,6 +361,7 @@ export const Animator = {
 					return;
 				}
 				let ba = animation.getBoneAnimator(node);
+				if (animation.blend_weight) Animator.MolangParser.context.animation = animation;
 				let multiplier = animation.blend_weight ? Math.clamp(Animator.MolangParser.parse(animation.blend_weight), 0, Infinity) : 1;
 				if (typeof controller_blend_values[animation.uuid] == 'number') multiplier *= controller_blend_values[animation.uuid];
 				if (anim_i == animations.length - 1) {
@@ -348,20 +382,6 @@ export const Animator = {
 				ba?.displayIK();
 			})
 		})
-
-		Canvas.scene.updateMatrixWorld();
-
-		Animator.resetLastValues();
-
-		// Effects
-		if (options.effects != false) {
-			Animator.resetParticles(true);
-			animations.forEach(animation => {
-				if (animation.animators.effects) {
-					animation.animators.effects.displayFrame(in_loop);
-				}
-			})
-		}
 	},
 	preview(in_loop) {
 		// Reset
@@ -411,7 +431,7 @@ export const Animator = {
 			Animator.stackAnimations(Animation.all.filter(a => a.playing), in_loop);
 		}
 
-
+		updateOpacity();
 		// Shift ground
 		if (Canvas.ground_plane.visible && Animation.selected && Animation.selected.anim_time_update.includes('modified_distance_moved')) {
 			let value = Animator.MolangParser.parse(Animation.selected.anim_time_update, {'query.modified_distance_moved': Timeline.time});

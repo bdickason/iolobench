@@ -651,7 +651,7 @@ export const UVEditor = {
 			}
 		})
 		if (matches.length) {
-			if (!event.shiftKey && !Pressing.overrides.shift && !event.ctrlOrCmd && !Pressing.overrides.ctrl) {
+			if (!event.shiftKey && !Pressing.overrides.shift && !Pressing.isMultiSelect(event)) {
 				for (let el of Project.selected_elements) {
 					let selected = UVEditor.getSelectedFaces(el, true);
 					if (selected.length) selected.empty();
@@ -3483,7 +3483,7 @@ Interface.definePanels(function() {
 							synced_faces = true;
 						}
 					}
-					let add_to_list = event.shiftKey || event.ctrlOrCmd || Pressing.overrides.shift || Pressing.overrides.ctrl;
+					let add_to_list = event.shiftKey || Pressing.overrides.shift || Pressing.isMultiSelect(event);
 					if (keep_selection && selected_faces.includes(key)) {
 
 					} else if (add_to_list) {
@@ -3824,7 +3824,7 @@ Interface.definePanels(function() {
 								UVEditor.selectMeshUVIsland(face_key);
 								if (
 									(selected_faces.includes(faces_selected_before[0]) && faces_selected_before[0] !== face_key) ||
-									(event.shiftKey || event.ctrlOrCmd || Pressing.overrides.shift || Pressing.overrides.ctrl)
+									(event.shiftKey || Pressing.overrides.shift || Pressing.isMultiSelect(event))
 								) {
 									selected_faces.replace(selected_before);
 								} else {
@@ -3832,7 +3832,7 @@ Interface.definePanels(function() {
 								}
 							}
 							// Unselect previously selected face when ctrl+clicking
-							if (face_key && (event.ctrlOrCmd || Pressing.overrides.ctrl) && faces_selected_before.includes(face_key)) {
+							if (face_key && Pressing.isMultiSelect(event) && faces_selected_before.includes(face_key)) {
 								let selected_faces = UVEditor.getSelectedFaces(element, true);
 								selected_faces.remove(face_key);
 								UVEditor.vue.$forceUpdate();
@@ -4171,7 +4171,7 @@ Interface.definePanels(function() {
 					if (event.which == 2 || event.which == 3) return;
 
 					let sel_vertices = element.getSelectedVertices(true);
-					let add_to_selection = (event.shiftKey || event.ctrlOrCmd || Pressing.overrides.shift || Pressing.overrides.ctrl);
+					let add_to_selection = (event.shiftKey || Pressing.overrides.shift || Pressing.isMultiSelect(event));
 					if (sel_vertices.includes(vertex_key)) {
 
 					} else if (add_to_selection) {
@@ -4223,7 +4223,7 @@ Interface.definePanels(function() {
 											}
 											face.uv[vertex_key][0] += x;
 											face.uv[vertex_key][1] += y;
-											if ((event.shiftKey || Pressing.overrides.shift) && !(event.ctrlOrCmd || Pressing.overrides.ctrl)) {
+											if ((event.shiftKey || Pressing.overrides.shift) && !Pressing.isMultiSelect(event)) {
 												let multiplier = (settings.shift_size.value / 16) * UVEditor.grid;
 												face.uv[vertex_key][0] = Math.round(face.uv[vertex_key][0] * multiplier) / multiplier;
 												face.uv[vertex_key][1] = Math.round(face.uv[vertex_key][1] * multiplier) / multiplier;

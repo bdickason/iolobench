@@ -628,12 +628,14 @@ export const Timeline = {
 		Timeline.vue.animation_length = 0;
 		updateKeyframeSelection();
 	},
-	start() {
+	start(from_zero = false) {
 		if (!Animation.selected) return;
 		Animation.selected.getMaxLength()
 		if (Timeline.playing) {
 			Timeline.pause()
 		}
+		if (from_zero) Timeline.setTime(0);
+		Timeline.play_before_range = from_zero;
 		Timeline.playing = true
 		BarItems.play_animation.setIcon('pause')
 		Timeline.last_frame_timecode = performance.now();
@@ -664,7 +666,9 @@ export const Timeline = {
 		}
 		let time = Timeline.time + (new_time - Timeline.time) * (Timeline.playback_speed/100)
 		if (Animation.selected.loop == 'hold') {
-			time = Math.clamp(time, Timeline.custom_range[0], max_time);
+			// Restart can play the lead-in without moving the custom range.
+			if (Timeline.time >= Timeline.custom_range[0]) Timeline.play_before_range = false;
+			time = Math.clamp(time, Timeline.play_before_range ? 0 : Timeline.custom_range[0], max_time);
 		}
 		Timeline.last_frame_timecode = performance.now();
 
@@ -788,6 +792,7 @@ StateMemory.init("timeline_channels", "object", {
 	rotation: true,
 	position: true,
 	scale: true,
+	opacity: true,
 	hide_empty: false,
 });
 
@@ -820,6 +825,7 @@ Interface.definePanels(() => {
 			new Toolbar('timeline', {
 				children: [
 					'timeline_graph_editor',
+					'toggle_motion_trails',
 					'timeline_focus',
 					'clear_timeline',
 					'bring_up_all_animations',
@@ -879,7 +885,7 @@ Interface.definePanels(() => {
 			}},
 			computed: {
 				graph_editor_animator() {
-					return this.animators.find(animator => animator.selected && animator instanceof BoneAnimator);
+					return this.animators.find(animator => animator.selected && (animator instanceof BoneAnimator || animator.type == 'opacity'));
 				},
 				zero_line() {
 					let height = this.graph_offset;
@@ -933,6 +939,7 @@ Interface.definePanels(() => {
 					let step = 2;
 					let clientWidth = this.$refs.timeline_body ? this.$refs.timeline_body.clientWidth : 400;
 					let clientHeight = this.$refs.timeline_body ? this.$refs.timeline_body.clientHeight : 400;
+					const showAxes = this.show_other_graphs && this.graph_editor_channel != 'opacity';
 					let keyframes = ba[this.graph_editor_channel];
 					let points = [];
 					let loop_points = [];
@@ -949,9 +956,9 @@ Interface.definePanels(() => {
 						}
 						Animator.resetLastValues();
 						let values = [
-							(this.show_other_graphs || this.graph_editor_axis === 'x') ? ba.interpolate(this.graph_editor_channel, false, 'x') : 0,
-							(this.show_other_graphs || this.graph_editor_axis === 'y') ? ba.interpolate(this.graph_editor_channel, false, 'y') : 0,
-							(this.show_other_graphs || this.graph_editor_axis === 'z') ? ba.interpolate(this.graph_editor_channel, false, 'z') : 0
+							(showAxes || this.graph_editor_axis === 'x') ? ba.interpolate(this.graph_editor_channel, false, 'x') : 0,
+							(showAxes || this.graph_editor_axis === 'y') ? ba.interpolate(this.graph_editor_channel, false, 'y') : 0,
+							(showAxes || this.graph_editor_axis === 'z') ? ba.interpolate(this.graph_editor_channel, false, 'z') : 0
 						];
 						let value = values[this.graph_editor_axis_number];
 						if (snap_kf) snap_kf.display_value = value;
@@ -961,7 +968,7 @@ Interface.definePanels(() => {
 							loop_points.push(values);
 						} else {
 							points.push(values);
-							if (this.show_other_graphs && this.include_other_graphs) {
+							if (showAxes && this.include_other_graphs) {
 								min = Math.min(min, ...values);
 								max = Math.max(max, ...values);
 							} else {
@@ -988,10 +995,10 @@ Interface.definePanels(() => {
 					let blend = Math.clamp(1 - (max-min) / min_size, 0, 1)
 					this.graph_offset = clientHeight - padding + (this.graph_size * (min - unit_size/2 * blend ) );
 
-					let graphs = this.show_other_graphs ? ['', '', ''] : [''];
+					let graphs = showAxes ? ['', '', ''] : [''];
 					points.forEach((values, i) => {
 						let command = i == 0 ? 'M' : 'L';
-						if (this.show_other_graphs) {
+						if (showAxes) {
 							values.forEach((value, axis) => {
 								graphs[axis] += `${command}${i*step} ${this.graph_offset - value * this.graph_size} `;
 							})
@@ -1002,7 +1009,7 @@ Interface.definePanels(() => {
 
 					this.loop_graphs.empty();
 					if (loop_points.length) {
-						if (this.show_other_graphs) {
+						if (showAxes) {
 							this.loop_graphs.push('', '', '');
 						} else {
 							this.loop_graphs.push('');
@@ -1010,7 +1017,7 @@ Interface.definePanels(() => {
 						loop_points.forEach((values, i) => {
 							let command = i == 0 ? 'M' : 'L';
 							i = i + points.length - 1;
-							if (this.show_other_graphs) {
+							if (showAxes) {
 								values.forEach((value, axis) => {
 									this.loop_graphs[axis] += `${command}${i*step} ${this.graph_offset - value * this.graph_size} `;
 								})
@@ -1098,7 +1105,7 @@ Interface.definePanels(() => {
 				},
 				selectChannel(animator, channel) {
 					if (this.graph_editor_channel == channel && animator.selected) return;
-					if (!animator.channels[channel].transform) return;
+					if (!animator.channels[channel].transform && channel != 'opacity') return;
 					Undo.initSelection();
 					if (!animator.selected) animator.select();
 					// Select keyframe in new channel
@@ -1114,6 +1121,7 @@ Interface.definePanels(() => {
 						}
 					}
 					this.graph_editor_channel = channel;
+					if (channel == 'opacity') this.graph_editor_axis = 'x';
 					Undo.finishSelection('Select animation channel');
 				},
 				addKeyframeAtPointer(animator, channel, event) {
@@ -1632,7 +1640,7 @@ Interface.definePanels(() => {
 					addEventListeners(document, 'mouseup touchend', off);
 				},
 				clickGraphEditor(event) {
-					if (!this.show_other_graphs || !this.graph_editor_animator) return;
+					if (!this.show_other_graphs || !this.graph_editor_animator || this.graph_editor_channel == 'opacity') return;
 					let value = (this.graph_offset - event.offsetY) / this.graph_size;
 					let original_time = Timeline.time;
 
@@ -1708,7 +1716,7 @@ Interface.definePanels(() => {
 							<div id="timeline_timestamp">{{ timestamp }}</div>
 							<span>/</span>
 							<div id="timeline_framenumber">{{ framenumber }}</div>
-							<div class="channel_axis_selector" v-if="graph_editor_open">
+							<div class="channel_axis_selector" v-if="graph_editor_open && graph_editor_channel != 'opacity'">
 								<div @click="graph_editor_axis = 'x';" :class="{selected: graph_editor_axis == 'x'}" style="color: var(--color-axis-x);">X</div>
 								<div @click="graph_editor_axis = 'y';" :class="{selected: graph_editor_axis == 'y'}" style="color: var(--color-axis-y);">Y</div>
 								<div @click="graph_editor_axis = 'z';" :class="{selected: graph_editor_axis == 'z'}" style="color: var(--color-axis-z);">Z</div>
@@ -1937,7 +1945,7 @@ BARS.defineActions(function() {
 				Timeline.selected.length &&
 				Timeline.selected_animator &&
 				Timeline.selected_animator.channels[Timeline.selected[0].channel] &&
-				Timeline.selected_animator.channels[Timeline.selected[0].channel].transform
+				Timeline.selected[0].interpolatable
 			) {
 				Timeline.vue.graph_editor_channel = Timeline.selected[0].channel;
 			}
@@ -1986,6 +1994,15 @@ BARS.defineActions(function() {
 			} else {
 				Timeline.start()
 			}
+		}
+	})
+	new Action('restart_animation', {
+		icon: 'replay',
+		category: 'animation',
+		keybind: new Keybind({key: 32, shift: true}),
+		condition: {modes: ['animate'], selected: {animation: true, animation_controller: false}},
+		click() {
+			Timeline.start(true);
 		}
 	})
 	new Toggle('looped_animation_playback', {
@@ -2285,6 +2302,7 @@ BARS.defineActions(function() {
 						Timeline.vue.channels.position = !!setup.channels.position;
 						Timeline.vue.channels.rotation = !!setup.channels.rotation;
 						Timeline.vue.channels.scale = !!setup.channels.scale;
+						Timeline.vue.channels.opacity = setup.channels.opacity !== false;
 						Timeline.vue.channels.hide_empty = !!setup.channels.hide_empty;
 					},
 					children: [
@@ -2310,6 +2328,7 @@ BARS.defineActions(function() {
 					position: Timeline.vue.channels.position,
 					rotation: Timeline.vue.channels.rotation,
 					scale: Timeline.vue.channels.scale,
+					opacity: Timeline.vue.channels.opacity !== false,
 					hide_empty: Timeline.vue.channels.hide_empty
 				},
 				animators: Timeline.animators.map(animator => animator.uuid),

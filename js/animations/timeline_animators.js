@@ -1,3 +1,4 @@
+import { registerOpacity } from '../preview/opacity';
 import Wintersky from 'wintersky';
 import { THREE } from '../lib/libs';
 import { fabrikIter } from './fabrik';
@@ -102,7 +103,15 @@ export class GeneralAnimator {
 		}, null, this);
 		keyframes.push(keyframe);
 
-		if (value) {
+		if (channel == 'opacity' && (value == null || typeof value == 'number')) {
+			const previousTime = Timeline.time;
+			Timeline.time = time;
+			const sampled = value ?? this.interpolate(channel, false, 'x');
+			Timeline.time = previousTime;
+			keyframe.set('x', sampled === false ? OutlinerNode.uuids[this.uuid]?.opacity ?? 100 : sampled);
+			const closest = this.opacity.findHighest(kf => -Math.abs(kf.time - time));
+			if (closest) keyframe.interpolation = closest.interpolation;
+		} else if (value) {
 			keyframe.extend(value);
 		} else if (this.channels[channel].transform && this.fillValues) {
 			this.fillValues(keyframe, value, true);
@@ -164,7 +173,7 @@ export class GeneralAnimator {
 	}
 	toggleMuted(channel) {
 		this.muted[channel] = !this.muted[channel];
-		if (this instanceof BoneAnimator) Animator.preview();
+		if (this instanceof BoneAnimator || channel == 'opacity') Animator.preview();
 		return this;
 	}
 	scrollTo() {
@@ -211,6 +220,34 @@ GeneralAnimator.addChannel = function (channel, options) {
 	})
 	Timeline.vue.$forceUpdate();
 }
+// Opacity-only elements should not participate in bone transforms, IK or motion trails.
+BARS.defineActions(registerOpacity);
+const opacityChannel = {name: tl('timeline.opacity'), mutable: true, transform: false, max_data_points: 2};
+class OpacityAnimator extends GeneralAnimator {
+	constructor(uuid, animation) {
+		super(uuid, animation);
+		this.opacity = [];
+	}
+	get element() { return OutlinerNode.uuids[this.uuid]; }
+	get name() { return this.element?.name; }
+	select(alreadySelected) {
+		if (!this.element || this.element.locked) return;
+		Timeline.vue.graph_editor_channel = 'opacity';
+		Timeline.vue.graph_editor_axis = 'x';
+		if (alreadySelected !== true) {
+			this.element.select();
+			return this;
+		}
+		return super.select();
+	}
+	interpolate(channel, allowExpression) {
+		return BoneAnimator.prototype.interpolate.call(this, channel, allowExpression, 'x');
+	}
+}
+OpacityAnimator.prototype.type = 'opacity';
+OpacityAnimator.prototype.channels = {opacity: opacityChannel};
+Cube.opacityAnimator = Mesh.opacityAnimator = OpacityAnimator;
+
 export class BoneAnimator extends GeneralAnimator {
 	constructor(uuid, animation, name) {
 		super(uuid, animation);
@@ -422,6 +459,7 @@ export class BoneAnimator extends GeneralAnimator {
 		return this;
 	}
 	interpolate(channel, allow_expression, axis) {
+		if (channel == 'opacity') axis = 'x';
 		let time = this.animation.time;
 		let before = false;
 		let after = false;
@@ -649,6 +687,7 @@ export class BoneAnimator extends GeneralAnimator {
 		rotation: {name: tl('timeline.rotation'), mutable: true, transform: true, max_data_points: 2},
 		position: {name: tl('timeline.position'), mutable: true, transform: true, max_data_points: 2},
 		scale: {name: tl('timeline.scale'), mutable: true, transform: true, max_data_points: 2},
+		opacity: opacityChannel,
 	}
 	Group.animator = BoneAnimator;
 	BoneAnimator.prototype.menu = new Menu('bone_animator', [

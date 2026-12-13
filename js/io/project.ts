@@ -849,11 +849,12 @@ export function showUnsavedWorkDialog(projects = ModelProject.all) {
 				if (button == 0) {
 					(async function() {
 						for (let project of projects.slice()) {
+							if (project.saved) continue;
 							await saveProject(project);
-							if (!project.saved) return;
+							if (!project.saved) return reject();
 						}
 						resolve(true);
-					})();
+					})().catch(reject);
 
 				} else if (button == 1) {
 					resolve(false);

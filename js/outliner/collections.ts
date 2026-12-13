@@ -77,13 +77,13 @@ export class Collection {
 	}
 	select(event?: KeyboardEvent | MouseEvent): this {
 		this.selected = true;
-		if ((!(event?.shiftKey || Pressing.overrides.shift) && !(event?.ctrlOrCmd || Pressing.overrides.ctrl)) || Modes.animate) {
+		if ((!(event?.shiftKey || Pressing.overrides.shift) && !Pressing.isMultiSelect(event)) || Modes.animate) {
 			unselectAllElements();
 			Collection.all.forEach(c => c.selected = false);
 		}
 		this.selected = true;
 		let i = 0;
-		if (Modes.animate && Animation.selected && !(event?.ctrlOrCmd || Pressing.overrides.ctrl)) {
+		if (Modes.animate && Animation.selected && !Pressing.isMultiSelect(event)) {
 			Timeline.animators.empty();
 		}
 		for (let node of this.getChildren()) {

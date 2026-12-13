@@ -1,4 +1,5 @@
 import { THREE } from '../lib/libs';
+import { transparentSort } from './opacity';
 import OrbitControls from './OrbitControls';
 import StateMemory from "../util/state_memory";
 import { ConfigDialog } from '../interface/dialog';
@@ -402,6 +403,7 @@ export class Preview {
 				alpha: true,
 				preserveDrawingBuffer: true
 			});
+			this.renderer.setTransparentSort(transparentSort(this));
 		} catch (err) {
 			let error_element = document.querySelector('#loading_error_detail')
 			error_element.innerHTML = `Error creating WebGL context. Try to update your ${isApp ? 'graphics drivers' : 'web browser'}.`
@@ -1033,12 +1035,15 @@ export class Preview {
 		if (Transformer.hoverAxis !== null) return;
 		let is_canvas_click = Keybinds.extra.preview_select.keybind.key == event.which || event.button === 0 || (Modes.paint && Keybinds.extra.paint_secondary_color.keybind.isTriggered(event));
 
+		let area_select = Keybinds.extra.preview_area_select.keybind.isTriggered(event) ||
+			(Modes.edit && Pressing.midi_precision && event.button === 0 && event.pointerType !== 'touch' && !event.altKey && !Pressing.overrides.alt);
+
 		let _data = is_canvas_click && this.raycast(event);
 		if (_data) {
 			let data = _data as RaycastResult;
 			this.selection.click_target = data;
 
-			let multi_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'multi_select');
+			let multi_select = Pressing.midi_precision || Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'multi_select');
 			let group_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'group_select');
 			let loop_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'loop_select');
 
@@ -1414,7 +1419,7 @@ export class Preview {
 				Blockbench.dispatchEvent('canvas_click', data)
 			}
 
-			if (Keybinds.extra.preview_area_select.keybind.isTriggered(event)) {
+			if (area_select) {
 				this.startSelRect(event)
 			}
 			
@@ -1424,7 +1429,7 @@ export class Preview {
 			Toolbox.selected.onCanvasClick({event, type: 'none'});
 		}
 
-		if (Keybinds.extra.preview_area_select.keybind.isTriggered(event)) {
+		if (area_select) {
 			this.startSelRect(event)
 		} else {
 			return false;
@@ -1780,8 +1785,8 @@ export class Preview {
 		
 		let rect_start: ArrayVector2 = [c.ax, c.ay];
 		let rect_end: ArrayVector2 = [c.bx, c.by];
-		let extend_selection = (event.shiftKey || Pressing.overrides.shift) ||
-				((event.ctrlOrCmd || Pressing.overrides.ctrl) && !Keybinds.extra.preview_area_select.keybind.ctrl && !Keybinds.extra.preview_area_select.keybind.meta)
+		let extend_selection = event.shiftKey || Pressing.overrides.shift ||
+				(Pressing.isMultiSelect(event) && !Keybinds.extra.preview_area_select.keybind.ctrl && !Keybinds.extra.preview_area_select.keybind.meta)
 		let selection_mode = BarItems.selection_mode.value;
 		let spline_selection_mode = (BarItems.spline_selection_mode as BarSelect).value;
 
@@ -2670,10 +2675,21 @@ BARS.defineActions(function() {
 		category: 'view',
 		linked_setting: 'ground_plane'
 	})
-	new Toggle('toggle_motion_trails', {
+	class MotionTrailToggle extends Toggle {
+		updateEnabledState() {
+			// Keep the checkable menu name stable while the tooltip describes the next click.
+			const label = tl(this.value ? 'action.hide_animation_path' : 'action.show_animation_path');
+			for (const node of this.nodes) {
+				const title = node.querySelector('.tooltip')?.firstChild;
+				if (title) title.textContent = label;
+			}
+			return super.updateEnabledState();
+		}
+	}
+	new MotionTrailToggle('toggle_motion_trails', {
 		name: tl('settings.motion_trails'),
 		description: tl('settings.motion_trails.desc'),
-		icon: 'gesture',
+		icon: 'icon-motion_trail',
 		category: 'view',
 		linked_setting: 'motion_trails',
 		condition: {modes: ['animate']}

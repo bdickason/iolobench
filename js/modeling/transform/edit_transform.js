@@ -227,10 +227,7 @@ new TransformerModule('edit', {
 			return move_value;
 
 		} else if (tool_id === 'rotate_tool') {
-			var snap = getRotationInterval(event)
-			angle = Math.round(angle / snap) * snap
-			if (Math.abs(angle) > 300) angle = angle > 0 ? -snap : snap;
-			return angle;
+			return this.snapRotation(angle, event);
 
 		} else if (tool_id === 'pivot_tool') {
 

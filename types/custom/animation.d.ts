@@ -17,6 +17,7 @@ interface AnimationOptions {
 	blend_weight?: string
 	length?: number
 	snapping?: number
+	cadence?: 'continuous' | 'ones' | 'twos' | 'threes'
 	animators?: any
 }
 
@@ -29,6 +30,7 @@ interface AnimationUndoCopy {
 	blend_weight: string
 	length: number
 	snapping: number
+	cadence: NonNullable<AnimationOptions['cadence']>
 	selected: boolean
 }
 
@@ -88,6 +90,7 @@ declare class BBAnimation extends AnimationItem {
 	blend_weight: string
 	length: number
 	snapping: number
+	cadence: NonNullable<AnimationOptions['cadence']>
 	loop_delay: string
 	start_delay: string
 	path: string
@@ -181,7 +184,7 @@ declare class GeneralAnimator {
 	animation: BBAnimation
 	expanded: boolean
 	selected: boolean
-	select(): this
+	select(alreadySelected?: boolean): this
 	addToTimeline(): this
 	addKeyframe(data: KeyframeOptions, uuid?: string): BBKeyframe
 	createKeyframe(): BBKeyframe
@@ -205,6 +208,7 @@ declare class BoneAnimator extends GeneralAnimator {
 	rotations: BBKeyframe[]
 	position: BBKeyframe[]
 	scale: BBKeyframe[]
+	opacity: BBKeyframe[]
 	getGroup(): Group
 	fillValues(): void
 	pushKeyframe(): void
@@ -212,6 +216,7 @@ declare class BoneAnimator extends GeneralAnimator {
 	displayRotation(arr?: ArrayVector3 | ArrayVector4, multiplier?: number): void
 	displayPosition(arr?: ArrayVector3, multiplier?: number): this
 	displayScale(arr?: ArrayVector3, multiplier?: number): void
+	interpolate(channel: 'opacity', allow_expression?: boolean): number | false
 	interpolate(channel: string, allow_expression?: boolean, axis?: string): ArrayVector3 | false
 	displayFrame(multiplier?: number): void
 }

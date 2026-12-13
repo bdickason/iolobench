@@ -9,6 +9,7 @@ interface ICubeOptions {
 	inflate?: number
 	color?: number
 	visibility?: boolean
+	opacity?: number
 	from?: ArrayVector3
 	to?: ArrayVector3
 	rotation?: ArrayVector3
@@ -51,6 +52,7 @@ declare class Cube extends OutlinerElement {
 	 * Visibility of the cube in the viewport
 	 */
 	visibility: boolean
+	opacity: number
 	light_emission: number
 	shade_direction_override: any
 	from: ArrayVector3

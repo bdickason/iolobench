@@ -6,6 +6,8 @@ import { invertMolang } from "../util/molang";
 import { ScopeColors } from "../multi_file_editing";
 import { dragHelper } from "../util/drag_helper";
 
+const cadenceRates = {continuous: 0, ones: 24, twos: 12, threes: 8};
+
 export class AnimationItem {
 	constructor() {}
 	getShortName() {
@@ -75,12 +77,15 @@ export class Animation extends AnimationItem {
 					}
 				}
 				var kfs = animator_blueprint.keyframes;
-				var animator;
+				let animator;
 				if (!this.animators[key]) {
 					if (key == 'effects') {
 						// Effects
 						animator = this.animators[key] = new EffectAnimator(this);
 						animator.extend(animator_blueprint);
+					} else if (animator_blueprint.type == 'opacity') {
+						const element = OutlinerNode.uuids[key];
+						if (element?.constructor.opacityAnimator) animator = this.getBoneAnimator(element);
 					} else if (animator_blueprint.type && animator_blueprint.type !== 'bone') {
 						// Element
 						let uuid = isUUID(key) && key;
@@ -153,6 +158,7 @@ export class Animation extends AnimationItem {
 			copy.animators = {}
 			for (let uuid in this.animators) {
 				let ba = this.animators[uuid]
+				if (save && ba.type == 'opacity' && !ba.opacity.length) continue;
 				copy.animators[uuid] = ba.getUndoCopy(options);
 			}
 		}
@@ -271,13 +277,16 @@ export class Animation extends AnimationItem {
 		}
 	}
 	get time() {
-		if (!this.length || this.loop == 'once') {
-			return Timeline.time;
-		} else if (this.loop === 'loop') {
-			return ((Timeline.time - 0.001) % this.length) + 0.001;
-		} else if (this.loop === 'hold') {
-			return Math.min(Timeline.time, this.length);
+		let time = Timeline.time;
+		if (this.length && this.loop === 'loop') {
+			time = ((time - 0.001) % this.length) + 0.001;
+		} else if (this.length && this.loop === 'hold') {
+			time = Math.min(time, this.length);
 		}
+		const fps = Animator.sampling_pose && cadenceRates[this.cadence];
+		// Keep exact frame boundaries stable after loop and capture time arithmetic.
+		if (fps && time < (this.length || Infinity)) return Math.floor(time * fps + 1e-8) / fps;
+		return time;
 	}
 	createUniqueName(arr) {
 		var others = Animator.animations.slice();
@@ -358,7 +367,8 @@ export class Animation extends AnimationItem {
 		} else if (!node) {
 			return;
 		}
-		if (!node.constructor.animator) return;
+		const AnimatorType = node.constructor.animator || node.constructor.opacityAnimator;
+		if (!AnimatorType) return;
 		if (node.scope && node.scope != this.scope && Project.getMultiFileRuleset()?.scope_isolated_animations) return;
 
 		let uuid = node.uuid;
@@ -378,7 +388,7 @@ export class Animation extends AnimationItem {
 					break;
 				}
 			}
-			this.animators[uuid] = match || new node.constructor.animator(uuid, this);
+			this.animators[uuid] = match || new AnimatorType(uuid, this);
 		}
 		return this.animators[uuid];
 	}
@@ -530,6 +540,17 @@ export class Animation extends AnimationItem {
 				},
 				override: {label: 'menu.animation.override', type: 'checkbox', value: this.override},
 				snapping: {label: 'menu.animation.snapping', type: 'number', value: this.snapping, step: 1, min: 10, max: 500},
+				cadence: {
+					label: 'menu.animation.cadence',
+					type: 'select',
+					value: this.cadence,
+					options: {
+						continuous: 'menu.animation.cadence.continuous',
+						ones: 'menu.animation.cadence.ones',
+						twos: 'menu.animation.cadence.twos',
+						threes: 'menu.animation.cadence.threes',
+					},
+				},
 			},
 			component: {
 				components: {VuePrismEditor},
@@ -617,6 +638,7 @@ export class Animation extends AnimationItem {
 					|| parseInt(form_data.scope) != this.scope
 					|| form_data.override != this.override
 					|| form_data.snapping != this.snapping
+					|| form_data.cadence != this.cadence
 					|| dialog.component.data.anim_time_update != this.anim_time_update
 					|| dialog.component.data.blend_weight != this.blend_weight
 					|| dialog.component.data.start_delay != this.start_delay
@@ -629,6 +651,7 @@ export class Animation extends AnimationItem {
 						name: form_data.name,
 						override: form_data.override,
 						snapping: form_data.snapping,
+						cadence: form_data.cadence,
 						scope: parseInt(form_data.scope) ?? 0,
 						anim_time_update: dialog.component.data.anim_time_update.trim().replace(/\n/g, ''),
 						blend_weight: dialog.component.data.blend_weight.trim().replace(/\n/g, ''),
@@ -773,6 +796,7 @@ export const BBAnimation = Animation;
 	new Property(Animation, 'string', 'path', {condition: () => isApp && Format.animation_files})
 	new Property(Animation, 'string', 'group_name', {condition: () => Format.animation_grouping == 'custom'})
 	new Property(Animation, 'number', 'scope');
+	new Property(Animation, 'enum', 'cadence', {values: Object.keys(cadenceRates)});
 	new Property(Animation, 'molang', 'anim_time_update', {default: ''});
 	new Property(Animation, 'molang', 'blend_weight', {default: ''});
 	new Property(Animation, 'molang', 'start_delay', {default: ''});
@@ -1284,7 +1308,9 @@ BARS.defineActions(function() {
 				let source_animator = source_animation.animators[uuid];
 				// Get target animator
 				let target_animator;
-				if (source_animator instanceof BoneAnimator) {
+				if (source_animator.type == 'opacity') {
+					target_animator = target_animation.getBoneAnimator(source_animator.element);
+				} else if (source_animator instanceof BoneAnimator) {
 					let node = source_animator.getElement ? source_animator.getElement() : source_animator.getGroup();
 					target_animator = target_animation.getBoneAnimator(node);
 				} else if (source_animator instanceof EffectAnimator) {
@@ -1347,7 +1373,9 @@ BARS.defineActions(function() {
 					for (let key of keys) {
 						let {source_kf, target_kf, target_values, source_values, time} = timecodes[key];
 						Timeline.time = time;
-						if ((source_kf || target_kf).transform) {
+						if (channel == 'opacity') {
+							if (source_kf) target_animator.createKeyframe(source_kf, time, channel, false, false);
+						} else if ((source_kf || target_kf).transform) {
 							if (source_kf && target_kf) {
 								for (let axis of 'xyz') {
 									let source_val = source_kf.get(axis);

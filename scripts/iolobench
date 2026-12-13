@@ -1,0 +1,8 @@
+#!/bin/sh
+
+case "${1-}:$#" in
+  start:1) exec /usr/bin/open "$HOME/Applications/iolobench.app" ;;
+  restart:1) exec /usr/bin/open -n "$HOME/Applications/iolobench.app" --args --iolobench-restart ;;
+  logs:1) exec /usr/bin/open "$HOME/Library/Logs/iolobench" ;;
+  *) printf 'Usage: iolobench start | restart | logs\n' >&2; exit 2 ;;
+esac

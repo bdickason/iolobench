@@ -11,6 +11,9 @@ export const Pressing = {
 	ctrl: false,
 	alt: false,
 	midi_precision: false,
+	isMultiSelect(event) {
+		return event?.ctrlOrCmd || this.overrides.ctrl || (!!event && this.midi_precision);
+	},
 	overrides: {
 		shift: false,
 		ctrl: false,

@@ -1,6 +1,9 @@
 # Modeling commands
 
-[edit.ts](edit.ts) is an entry point for general edit actions. [mesh_editing.js](mesh_editing.js) registers mesh operations such as `extrude_mesh_selection` and the mesh selection mode. [transform.js](transform.js) owns shared coordinate-space transforms and snapping intervals. See the [mesh tools](mesh/README.md) and [transform tools](transform/README.md) routers for their narrower entry points.
+| Task | Source and symbols | Smoke cases |
+|---|---|---|
+| Commands | [edit.ts](edit.ts), [mesh_editing.js](mesh_editing.js) → `extrude_mesh_selection`, [mesh tools](mesh/README.md) | Manual |
+| Snapping | [transform.js](transform.js) → `getRotationInterval`, `getSpatialInterval`, [transform tools](transform/README.md) | `angle`, `modifiers` |
 
 Commands read the active project selection and mutate [Outliner elements](../outliner/README.md). They declare affected state to `Undo` and request derived preview updates through `Canvas.updateView`. [mirror_modeling.ts](mirror_modeling.ts) hooks the edit lifecycle and can involve counterpart elements. [spline_editing.js](spline_editing.js) and [weight_paint.ts](weight_paint.ts) cover distinct spline and skinning paths.
 

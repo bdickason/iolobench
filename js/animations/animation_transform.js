@@ -55,8 +55,7 @@ new TransformerModule('animation', {
 		let tool_id = Toolbox.selected.id;
 
 		if (tool_id === 'rotate_tool') {
-			value = Math.trimDeg(angle)
-			var round_num = getRotationInterval(event)
+			return this.snapRotation(angle, event);
 		} else {
 			value = point[axis]
 			if (axis == 'e') value = point.length() * Math.sign(point.y||point.x);
@@ -91,9 +90,6 @@ new TransformerModule('animation', {
 		let tool_id = Toolbox.selected.id;
 
 		var difference = value - (this.previous_value||0)
-		if (tool_id === 'rotate_tool' && Math.abs(difference) > 120) {
-			difference = 0;
-		}
 
 		let {mesh} = Group.first_selected || ((Outliner.selected[0] && Outliner.selected[0].constructor.animator) ? Outliner.selected[0] : undefined);
 

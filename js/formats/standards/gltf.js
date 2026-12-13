@@ -1,7 +1,9 @@
+import { warnOpacityExport } from '../../animations/opacity_export';
 import { THREE } from "../../lib/libs";
 import { Armature } from "../../outliner/types/armature";
 
 export function buildAnimationTracks(export_scale = Settings.get('model_export_scale'), do_quaternions = true) {
+	warnOpacityExport(Animation.all);
 	let anims = [];
 	Animation.all.forEach(animation => {
 
@@ -13,6 +15,7 @@ export function buildAnimationTracks(export_scale = Settings.get('model_export_s
 			
 			if (['bone', 'armature_bone'].includes(animator.type) && animator.getGroup()) {
 				for (var channel in animator.channels) {
+					if (channel == 'opacity') continue;
 					if (channel == 'rotation' && ik_samples[uuid]) {
 
 						let times = [];

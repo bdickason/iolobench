@@ -3,7 +3,7 @@ import { addStartScreenSection } from './interface/start_screen';
 import { initializeMidiFighter } from './interface/midi_fighter';
 import { electron, app, fs, PathModule, currentwindow, shell, ipcRenderer, process, nativeImage, SystemInfo } from './native_apis';
 import { separateThousands } from './util/math_util';
-import { silentReject, wait } from './util/util';
+import { wait } from './util/util';
 
 export const recent_projects = (function() {
 	let array: RecentProjectData[] = [];
@@ -676,6 +676,7 @@ document.getElementById('window_controls_button_close').addEventListener('click'
 })
 
 //Close
+let closeDialogPending = false;
 window.onbeforeunload = function (event) {
 	try {
 		updateRecentProjectData()
@@ -690,12 +691,16 @@ window.onbeforeunload = function (event) {
 		} catch (err) {}
 
 	} else if (ModelProject.all.find(project => !project.saved)) {
-		showUnsavedWorkDialog().then(async (all_saved) => {
-			if (all_saved) {
-				await wait(200);
-			}
-			closeBlockbenchWindow();
-		}).catch(silentReject);
+		if (!closeDialogPending) {
+			closeDialogPending = true;
+			showUnsavedWorkDialog().then(async (all_saved) => {
+				if (all_saved) await wait(200);
+				await closeBlockbenchWindow();
+			}).catch(() => {
+				closeDialogPending = false;
+				ipcRenderer.send('window-close-canceled');
+			});
+		}
 
 		event.returnValue = true;
 		return true;
