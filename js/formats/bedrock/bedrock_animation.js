@@ -1,5 +1,6 @@
 import { fs } from "../../native_apis"
 
+import { warnOpacityExport } from '../../animations/opacity_export';
 export const animation_codec = new AnimationCodec('bedrock', {
 
 	// MARK: Import
@@ -415,6 +416,7 @@ export const animation_codec = new AnimationCodec('bedrock', {
 	},
 	// MARK: Export
 	compileAnimation(animation) {
+		warnOpacityExport([animation]);
 		let ani_tag = {};
 
 		if (animation.loop == 'hold') {
@@ -433,7 +435,7 @@ export const animation_codec = new AnimationCodec('bedrock', {
 
 		for (var uuid in animation.animators) {
 			var animator = animation.animators[uuid];
-			if (!animator.keyframes.length && !animator.rotation_global) continue;
+			if (!animator.keyframes.some(kf => kf.channel != 'opacity') && !animator.rotation_global) continue;
 			if (animator instanceof EffectAnimator) {
 
 				animator.sound.sort((kf1, kf2) => (kf1.time - kf2.time)).forEach(kf => {
@@ -458,6 +460,7 @@ export const animation_codec = new AnimationCodec('bedrock', {
 					bone_tag.rotation = [0, 0, 0.01];
 				}
 				for (var channel in Animator.possible_channels) {
+					if (channel == 'opacity') continue;
 					if (!animator[channel]?.length) continue;
 
 					// Saving Keyframes

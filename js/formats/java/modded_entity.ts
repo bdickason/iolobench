@@ -1,3 +1,4 @@
+import { warnOpacityExport } from '../../animations/opacity_export';
 import { InputFormConfig } from "../../interface/form";
 import { fs } from "../../native_apis";
 
@@ -1041,6 +1042,7 @@ Object.defineProperty(codec, 'remember', {
 const animation_codec = new AnimationCodec('modded_entity', {
 	multiple_per_file: true,
 	compileFile(animations: BBAnimation[] = BBAnimation.all) {
+		warnOpacityExport(animations);
 		let R = Templates.getVariableRegex;
 		let identifier = getIdentifier();
 		let interpolations = AnimationTemplates.get('interpolations');

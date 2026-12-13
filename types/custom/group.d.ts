@@ -13,6 +13,7 @@ interface GroupOptions {
 	selected: boolean
 	/**Whether the group is visible */
 	visibility: boolean
+	opacity?: number
 	/**Whether to export the entire group */
 	export: boolean
 	/**Auto UV setting for the children. Can be 0, 1 or 2. */
@@ -53,6 +54,7 @@ declare class Group extends OutlinerNode {
 	shade: boolean
 	selected: boolean
 	visibility: boolean
+	opacity: number
 	autouv: 0 | 1 | 2
 	mirror_uv: boolean
 	color: number

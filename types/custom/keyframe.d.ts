@@ -61,6 +61,7 @@ declare class BBKeyframe {
 	bezier_right_value: ArrayVector3
 	selected: boolean
 	transform: boolean
+	readonly interpolatable: boolean
 	has_expressions: boolean
 
 	extend(data: KeyframeOptions): this

@@ -43,11 +43,22 @@ Interface.definePanels(function() {
 		},
 		form: new InputForm({})
 	})
+	// Group selection also marks descendants. Edit only the outermost selected nodes.
+	function opacityTargets() {
+		return [...Group.multi_selected, ...Outliner.selected].filter(node =>
+			(node instanceof Group || node instanceof Cube || node instanceof Mesh) &&
+			!Group.multi_selected.some(group => node !== group && node.isChildOf(group, Infinity))
+		);
+	}
 	function updateElementForm() {
 		const {form_config} = element_properties_panel.form;
 		for (let key in form_config) {
 			delete form_config[key];
 		}
+		form_config.opacity = {
+			label: 'data.opacity_percent', type: 'number', min: 0, max: 100, step: 1, value: 100,
+			condition: () => !!(Group.first_selected || Cube.selected.length || Mesh.selected.length),
+		};
 		let onchanges = {};
 		let registerInput = (type_id: string, prop_id: string, property: Property<any>) => {
 			if (!property?.inputs?.element_panel) return;
@@ -77,7 +88,14 @@ Interface.definePanels(function() {
 		element_properties_panel.form.events?.input?.empty();
 		element_properties_panel.form.on('input', ({result, changed_keys}) => {
 			// Only one key should be changed at a time
-			if (changed_keys[0]?.startsWith('group_')) {
+			if (changed_keys[0] == 'opacity') {
+				const nodes = opacityTargets();
+				const groups = nodes.filter(node => node instanceof Group);
+				const elements = nodes.filter(node => node instanceof OutlinerElement);
+				Undo.initEdit({groups, elements});
+				for (const node of nodes) node.opacity = Math.clamp(result.opacity, 0, 100);
+				Undo.finishEdit('Change opacity');
+			} else if (changed_keys[0]?.startsWith('group_')) {
 				let groups = Group.multi_selected;
 				Undo.initEdit({groups});
 				for (let key of changed_keys) {
@@ -126,7 +144,7 @@ Interface.definePanels(function() {
 		}, 50);
 	});
 	Blockbench.on('update_selection', () => {
-		let values = {};
+		let values = {opacity: opacityTargets()[0]?.opacity ?? 100};
 		for (let type_id in OutlinerElement.types) {
 			let type = OutlinerElement.types[type_id];
 			let first_element = type.selected[0];

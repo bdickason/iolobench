@@ -12,6 +12,7 @@ interface MeshOptions {
 	name?: string
 	color?: number
 	visibility?: boolean
+	opacity?: number
 	rotation?: ArrayVector3
 	origin?: ArrayVector3
 	vertices?: {
@@ -117,6 +118,7 @@ declare class Mesh extends OutlinerElement {
 
 	shading: 'flat' | 'smooth'
 	visibility: boolean
+	opacity: number
 	color: number
 	origin: ArrayVector3
 	rotation: ArrayVector3

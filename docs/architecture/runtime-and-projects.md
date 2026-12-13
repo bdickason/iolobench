@@ -17,3 +17,17 @@ The installed macOS development app acquires Electron's single-instance lock in 
 ## Mode-specific state
 
 `Mode` switches available controls and tools. Edit transforms write geometry or element transforms. The animation gizmo module writes keyframe data, and `Animator.preview` evaluates the resulting pose. Display mode uses project display slots to drive a separate display transform and reference setup. A shared viewport can show each of these without changing who owns the saved data. [Mode registry](../../js/modes.ts), [Edit transforms](../../js/modeling/transform/edit_transform.js), [Animation transforms](../../js/animations/animation_transform.js), [Animation preview](../../js/animations/animation_mode.js), [Display mode](../../js/display_mode/display_mode.js)
+
+[Animation Properties](../../js/animations/animation.js) stores Cadence in the native animation snapshot. During pose evaluation, each animation rounds its local time down to the previous sample after applying its loop mode. Continuous uses the original time. Hold preserves the exact end pose even when the clip ends between samples. [Animation preview](../../js/animations/animation_mode.js) restores continuous timing before effects run. Viewport recordings use these poses at the chosen capture rate. External animation exporters do not bake cadence.
+
+The [timeline toolbar](../../js/animations/timeline.js) and Animation → Motion Trails share [one toggle](../../js/preview/preview.ts). Visibility is an editor preference that persists across projects and restarts. The project-specific motion trail lock still determines which target to draw when visibility returns.
+
+## Opacity
+
+The [Element panel](../../js/outliner/element_panel.ts) edits a local percentage from 0 to 100. Missing values default to 100. A group at 50% with a child at 50% gives the child 25% before texture alpha. Selecting a group also selects its contents, so the input filters descendants out of the edit and its undo snapshot.
+
+In Animate, use the Outliner to select a cube or mesh within a bone. Viewport picking still targets the bone. [Timeline animators](../../js/animations/timeline_animators.js) use one scalar value and the existing interpolation routines. [Animation preview](../../js/animations/animation_mode.js) clears transient values on pose reset and samples active opacity tracks separately from transforms. At full weight a key sets the local percentage. Blended tracks contribute weighted differences from the local base. Exiting preview restores the saved percentages.
+
+[Preview opacity](../../js/preview/opacity.js) walks the tree once after sampling. A faded surface reuses a shader variant shared across draws, sets its alpha multiplier before each draw and leaves depth testing enabled with depth writes disabled. Fully opaque surfaces use their original materials. Sorting works per object, so intersecting transparent triangles can still overlap incorrectly.
+
+The [native codec](../../js/formats/bbmodel.js) uses the regular property and animation snapshots. Other built-in model and animation writers [warn about omitted opacity](../../js/animations/opacity_export.js). Run `npm run build-electron` followed by `npm run smoke:iolobench -- opacity` to exercise editing, pixel alpha, sorting, interpolation, duplication and project reload.

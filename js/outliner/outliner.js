@@ -711,6 +711,20 @@ SharedActions.add('rename', {
 		renameOutliner();
 	}
 });
+function opacityAnimations(nodes) {
+	return Animation.all.filter(animation => nodes.some(node => animation.animators[node.uuid]?.opacity?.length));
+}
+function duplicateOpacity(animations) {
+	for (const animation of animations) {
+		for (const [original, copy] of Clipbench.duplicate_map) {
+			const keys = animation.animators[original.uuid]?.opacity;
+			if (!keys?.length) continue;
+			const animator = animation.getBoneAnimator(copy);
+			if (animator) for (const key of keys) animator.addKeyframe(key);
+		}
+	}
+}
+
 SharedActions.add('delete', {
 	subject: 'outliner',
 	condition: () => ((Modes.edit || Modes.paint) && (Outliner.selected.length || Group.first_selected)),
@@ -736,6 +750,7 @@ SharedActions.add('delete', {
 		groups.forEach(addChildren);
 
 		Undo.initEdit({
+			animations: opacityAnimations([...recursive_list, ...recursive_groups]),
 			elements: recursive_list,
 			groups: recursive_groups,
 			selection: true,
@@ -758,12 +773,18 @@ SharedActions.add('duplicate', {
 	condition: () => Modes.edit && Group.first_selected,
 	priority: -1,
 	run() {
-		Undo.initEdit({outliner: true, elements: [], groups: [], selection: true});
+		Clipbench.duplicate_map.clear();
 		let all_original = [];
+		const nodes = [];
 		for (let group of Group.multi_selected) {
-			group.forEachChild(g => all_original.safePush(g), Group, true);
+			group.forEachChild(node => {
+				nodes.push(node);
+				if (node instanceof Group) all_original.safePush(node);
+			}, null, true);
 		}
 
+		const animations = opacityAnimations(nodes);
+		Undo.initEdit({outliner: true, elements: [], groups: [], selection: true, animations});
 		let all_new = [];
 		let new_groups = [];
 		let groups_to_duplicate = Group.selected.filter(g => g.parent.selected != true);
@@ -778,8 +799,11 @@ SharedActions.add('duplicate', {
 			new_groups.push(new_group);
 		}
 
+		duplicateOpacity(animations);
+		Clipbench.duplicate_map.clear();
 		updateSelection();
 		Undo.finishEdit('Duplicate group', {
+			animations,
 			outliner: true,
 			elements: Outliner.selected,
 			groups: Group.all.filter(g => g.selected),
@@ -787,7 +811,7 @@ SharedActions.add('duplicate', {
 		});
 
 		if (Animation.all.length) {
-			let affected_anims = Animation.all.filter(a => all_original.find(bone => a.animators[bone.uuid]?.keyframes.length));
+			let affected_anims = Animation.all.filter(a => all_original.find(bone => a.animators[bone.uuid]?.keyframes.some(kf => kf.channel != 'opacity')));
 			if (affected_anims.length) {
 				Blockbench.showMessageBox({
 					translateKey: 'duplicate_bone_copy_animation',
@@ -806,7 +830,7 @@ SharedActions.add('duplicate', {
 		
 							new_animator.extend(orig_animator);
 							for (let kf of orig_animator.keyframes) {
-								new_animator.addKeyframe(kf);
+								if (kf.channel != 'opacity') new_animator.addKeyframe(kf);
 							}
 						}
 					}
@@ -822,7 +846,9 @@ SharedActions.add('duplicate', {
 	priority: -2,
 	run() {
 		let added_elements = [];
-		Undo.initEdit({elements: added_elements, outliner: true, selection: true});
+		Clipbench.duplicate_map.clear();
+		const animations = opacityAnimations(Outliner.selected);
+		Undo.initEdit({elements: added_elements, outliner: true, selection: true, animations});
 		let list = Outliner.selected.slice();
 		Outliner.selected.empty();
 		list.forEachReverse(function(obj, i) {
@@ -841,6 +867,7 @@ SharedActions.add('duplicate', {
 			copy.markAsSelected();
 		})
 		// Remap references
+		duplicateOpacity(animations);
 		let map = Clipbench.duplicate_map;
 		map.forEach((copy, orig) => {
 			if (copy instanceof NullObject) {

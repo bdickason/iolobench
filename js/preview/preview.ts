@@ -1,4 +1,5 @@
 import { THREE } from '../lib/libs';
+import { transparentSort } from './opacity';
 import OrbitControls from './OrbitControls';
 import StateMemory from "../util/state_memory";
 import { ConfigDialog } from '../interface/dialog';
@@ -402,6 +403,7 @@ export class Preview {
 				alpha: true,
 				preserveDrawingBuffer: true
 			});
+			this.renderer.setTransparentSort(transparentSort(this));
 		} catch (err) {
 			let error_element = document.querySelector('#loading_error_detail')
 			error_element.innerHTML = `Error creating WebGL context. Try to update your ${isApp ? 'graphics drivers' : 'web browser'}.`
@@ -2673,10 +2675,21 @@ BARS.defineActions(function() {
 		category: 'view',
 		linked_setting: 'ground_plane'
 	})
-	new Toggle('toggle_motion_trails', {
+	class MotionTrailToggle extends Toggle {
+		updateEnabledState() {
+			// Keep the checkable menu name stable while the tooltip describes the next click.
+			const label = tl(this.value ? 'action.hide_animation_path' : 'action.show_animation_path');
+			for (const node of this.nodes) {
+				const title = node.querySelector('.tooltip')?.firstChild;
+				if (title) title.textContent = label;
+			}
+			return super.updateEnabledState();
+		}
+	}
+	new MotionTrailToggle('toggle_motion_trails', {
 		name: tl('settings.motion_trails'),
 		description: tl('settings.motion_trails.desc'),
-		icon: 'gesture',
+		icon: 'icon-motion_trail',
 		category: 'view',
 		linked_setting: 'motion_trails',
 		condition: {modes: ['animate']}

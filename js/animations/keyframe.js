@@ -43,7 +43,11 @@ export class KeyframeDataPoint {
 		return copy;
 	}
 }
-new Property(KeyframeDataPoint, 'molang', 'x', { label: 'X', condition: point => point.keyframe.transform, default: point => (point && point.keyframe.channel == 'scale' ? '1' : '0') });
+new Property(KeyframeDataPoint, 'molang', 'x', {
+	label: 'X',
+	condition: point => point.keyframe.interpolatable,
+	default: point => point?.keyframe.channel == 'opacity' ? '100' : (point?.keyframe.channel == 'scale' ? '1' : '0')
+});
 new Property(KeyframeDataPoint, 'molang', 'y', { label: 'Y', condition: point => point.keyframe.transform, default: point => (point && point.keyframe.channel == 'scale' ? '1' : '0') });
 new Property(KeyframeDataPoint, 'molang', 'z', { label: 'Z', condition: point => point.keyframe.transform, default: point => (point && point.keyframe.channel == 'scale' ? '1' : '0') });
 new Property(KeyframeDataPoint, 'string', 'effect', {label: tl('data.effect'), condition: point => ['particle', 'sound'].includes(point.keyframe.channel)});
@@ -104,6 +108,9 @@ export class Keyframe {
 		}
 		return this;
 	}
+	get interpolatable() {
+		return this.transform || this.channel == 'opacity';
+	}
 	get(axis, data_point = 0) {
 		if (data_point) data_point = Math.clamp(data_point, 0, this.data_points.length-1);
 		data_point = this.data_points[data_point];
@@ -124,6 +131,10 @@ export class Keyframe {
 		return result;
 	}
 	set(axis, value, data_point = 0) {
+		if (this.channel == 'opacity') {
+			if (axis != 'x') return this;
+			if (+value < 0 || +value > 100) value = Math.clamp(+value, 0, 100);
+		}
 		if (data_point) data_point = Math.clamp(data_point, 0, this.data_points.length-1);
 		if (typeof value == 'number') value = Math.roundTo(value, 10).toString();
 		if (this.data_points[data_point]) {
@@ -284,6 +295,7 @@ export class Keyframe {
 		return Math.lerp(closest.y, second_closest.y, Math.clamp(Math.getLerp(closest.x, second_closest.x, time), 0, 1));
 	}
 	getArray(data_point = 0) {
+		if (this.channel == 'opacity') return [this.get('x', data_point)];
 		var arr = [
 			this.get('x', data_point),
 			this.get('y', data_point),
@@ -479,7 +491,8 @@ export class Keyframe {
 		this.selected = true;
 		TickUpdates.keyframe_selection = true;
 
-		if (this.transform) Timeline.vue.graph_editor_channel = this.channel;
+		if (this.interpolatable) Timeline.vue.graph_editor_channel = this.channel;
+		if (this.channel == 'opacity') Timeline.vue.graph_editor_axis = 'x';
 
 		return this;
 	}
@@ -653,7 +666,7 @@ export function updateKeyframeSelection() {
 			kf.selected = false;
 		}
 		let has_expressions = false;
-		if (kf.transform) {
+		if (kf.interpolatable) {
 			has_expressions = !!kf.data_points.find((point, i) => {
 				return kf.getArray(i).find(v => typeof v == 'string');
 			})
@@ -1073,7 +1086,7 @@ BARS.defineActions(function() {
 	})
 	new BarSelect('keyframe_interpolation', {
 		category: 'animation',
-		condition: () => Animator.open && Timeline.selected.length && Timeline.selected.find(kf => kf.transform),
+		condition: () => Animator.open && Timeline.selected.length && Timeline.selected.find(kf => kf.interpolatable),
 		options: {
 			linear: true,
 			catmullrom: true,
@@ -1083,7 +1096,7 @@ BARS.defineActions(function() {
 		onChange: function(sel, event) {
 			Undo.initEdit({keyframes: Timeline.selected})
 			Timeline.selected.forEach((kf) => {
-				if (kf.transform) {
+				if (kf.interpolatable) {
 					kf.interpolation = sel.value;
 					if (kf.interpolation != 'bezier') {
 						Keyframe.properties.bezier_left_time.reset(kf);
@@ -1094,6 +1107,7 @@ BARS.defineActions(function() {
 				}
 			})
 			Undo.finishEdit('Change keyframes interpolation')
+			Animator.preview()
 			updateKeyframeSelection();
 		}
 	})
@@ -1149,7 +1163,7 @@ BARS.defineActions(function() {
 					return Math.round(parseFloat(number));
 				})
 			}
-			let keyframes = Timeline.selected.filter(kf => kf.transform);
+			let keyframes = Timeline.selected.filter(kf => kf.interpolatable);
 			Undo.initEdit({keyframes})
 			keyframes.forEach((kf) => {
 				for (let dp of kf.data_points) {
@@ -1172,7 +1186,10 @@ BARS.defineActions(function() {
 			Undo.initEdit({keyframes: Timeline.selected})
 			let time_before = Timeline.time;
 			Timeline.selected.forEach((kf) => {
-				if (kf.animator.fillValues) {
+				if (kf.channel == 'opacity') {
+					Timeline.time = kf.time;
+					kf.data_points.forEach((point, index) => kf.set('x', kf.calc('x', index), index));
+				} else if (kf.animator.fillValues) {
 					Timeline.time = kf.time;
 					kf.animator.fillValues(kf, null, false, false);
 				}
@@ -1196,7 +1213,7 @@ BARS.defineActions(function() {
 			Undo.initEdit({keyframes: Timeline.selected})
 			Timeline.selected.forEach((kf) => {
 				kf.time = end + start - kf.time;
-				if (kf.transform && kf.data_points.length > 1) {
+				if (kf.interpolatable && kf.data_points.length > 1) {
 					kf.data_points.reverse();
 				}
 				if (kf.interpolation == 'bezier') {
@@ -1216,7 +1233,7 @@ BARS.defineActions(function() {
 			Animator.preview()
 		}
 	})
-	let channels = ['rotation', 'position', 'scale']
+	let channels = ['rotation', 'position', 'scale', 'opacity']
 	new Action('keyframe_column_create', {
 		icon: 'add_road',
 		category: 'animation',
@@ -1236,7 +1253,7 @@ BARS.defineActions(function() {
 			let new_keyframes = [];
 			Undo.initEdit({keyframes: new_keyframes})
 			Timeline.animators.forEach(animator => {
-				if (animator instanceof BoneAnimator == false) return;
+				if (!(animator instanceof BoneAnimator) && animator.type != 'opacity') return;
 				channels.forEach(channel => {
 					if (Timeline.vue.channels[channel] !== false && animator[channel] && (animator[channel].length || all_channels)) {
 						let kf = animator[channel].find(kf => Math.epsilon(kf.time, Timeline.time, 1e-5));
@@ -1601,7 +1618,7 @@ Interface.definePanels(function() {
 							<div v-for="(data_point, data_point_i) of firstKeyframe.data_points" class="keyframe_data_point">
 
 								<div class="keyframe_data_point_header" v-if="firstKeyframe.data_points.length > 1">
-									<label>{{ firstKeyframe.transform ? tl('panel.keyframe.' + (data_point_i ? 'post' : 'pre')) : (data_point_i + 1) }}</label>
+									<label>{{ firstKeyframe.interpolatable ? tl('panel.keyframe.' + (data_point_i ? 'post' : 'pre')) : (data_point_i + 1) }}</label>
 									<div class="flex_fill_line"></div>
 									<div class="in_list_button" v-on:click.stop="removeDataPoint(data_point_i)" title="${ tl('panel.keyframe.remove_data_point') }">
 										<i class="material-icons">clear</i>
@@ -1635,7 +1652,7 @@ Interface.definePanels(function() {
 										class="bar flex"
 										:id="'keyframe_bar_' + property.name"
 									>
-										<label :class="{[channel_colors[key]]: true, slidable_input: property.type == 'molang', axis: !!channel_colors[key]}" @mousedown="slideValue(key, $event, data_point_i)" @touchstart="slideValue(key, $event, data_point_i)">{{ property.label }}</label>
+										<label :class="{[channel_colors[key]]: channel != 'opacity', slidable_input: property.type == 'molang', axis: channel != 'opacity' && !!channel_colors[key]}" @mousedown="slideValue(key, $event, data_point_i)" @touchstart="slideValue(key, $event, data_point_i)">{{ channel == 'opacity' ? '%' : property.label }}</label>
 										<vue-prism-editor 
 											v-if="property.type == 'molang'"
 											class="molang_input keyframe_input tab_target"

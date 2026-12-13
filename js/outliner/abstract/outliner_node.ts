@@ -12,6 +12,7 @@ export abstract class OutlinerNode {
 	parent: (OutlinerNode & OutlinerNodeParentTraits) | 'root'
 	selected: boolean
 	visibility?: boolean
+	declare opacity?: number
 	readonly _static: {
 		properties: any
 		temp_data: Record<string, any>
