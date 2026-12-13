@@ -66,10 +66,10 @@ export class Group extends OutlinerNode {
 	}
 	select(event, is_outliner_click) {
 		if (Blockbench.hasFlag('renaming') || this.locked) return this;
-		if (!event) event = true
 		var allSelected = Group.multi_selected.length == 1 && Group.first_selected === this && Outliner.selected.length && this.matchesSelection();
 		let previous_first_selected = Project.selected_elements[0];
-		let multi_select = (event.ctrlOrCmd || Pressing.overrides.ctrl) && !Modes.animate;
+		let multi_select = Pressing.isMultiSelect(event) && !Modes.animate;
+		if (!event) event = true
 		let shift_select = (event.shiftKey || Pressing.overrides.shift) && !Modes.animate;
 
 		//Unselect others

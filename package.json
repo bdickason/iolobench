@@ -142,6 +142,7 @@
 		"electron": "node ./scripts/dev_electron.js",
 		"install-macos-dev": "node ./scripts/dev_electron.js --install-macos",
 		"build-web": "node ./build.js --target=web",
+		"smoke:iolobench": "node scripts/smoke/run.cjs",
 		"build-electron": "node ./build.js --target=electron",
 		"build-test-portable": "npm run build-electron && electron-builder --windows portable --publish=never",
 		"publish-windows": "npm run build-electron && electron-builder -w --publish=onTagOrDraft && node ./scripts/rename_portable.js && electron-builder --windows portable --publish=onTagOrDraft",

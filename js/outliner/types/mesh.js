@@ -1,3 +1,6 @@
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { Property } from "../../util/property";
 import { Face } from "../abstract/face";
 
@@ -1153,6 +1156,62 @@ function VertexWeightColorGenerator(element) {
 	}
 }
 
+const white = new THREE.Color(0xffffff);
+const join_selected = new THREE.Color(0x6bffcb);
+const divide_selected = new THREE.Color(0xff8c69);
+
+// WebGL draws native lines at one pixel. Keep the original outline for picking.
+const selectedEdgeMaterial = new LineMaterial({linewidth: 3, vertexColors: true, transparent: true});
+
+function updateSelectedEdges(element, vertices) {
+	let {mesh} = element;
+	let lines = mesh.selectedEdges;
+	let edges = element.selected && Modes.edit && BarItems.selection_mode.value == 'edge'
+		? element.getSelectedEdges() : [];
+	if (!edges.length) {
+		if (lines) lines.visible = false;
+		return;
+	}
+	if (!lines) {
+		lines = mesh.selectedEdges = new LineSegments2(new LineSegmentsGeometry(), selectedEdgeMaterial);
+		lines.no_export = true;
+		lines.frustumCulled = false;
+		lines.renderOrder = mesh.outline.renderOrder + 1;
+		lines.onBeforeRender = renderer => {
+			renderer.getSize(selectedEdgeMaterial.resolution);
+			selectedEdgeMaterial.depthTest = Canvas.meshOutlineMaterial.depthTest;
+		};
+		mesh.add(lines);
+		mesh.outline.geometry.addEventListener('dispose', () => lines.geometry.dispose());
+	}
+	let geometry = lines.geometry;
+	if (geometry.attributes.instanceStart && geometry.attributes.instanceStart.count < edges.length) {
+		geometry.dispose();
+		geometry = lines.geometry = new LineSegmentsGeometry();
+	}
+	if (!geometry.attributes.instanceStart) {
+		geometry.setPositions(new Float32Array(edges.length * 6));
+		geometry.setColors(new Float32Array(edges.length * 6));
+	}
+	let positions = geometry.attributes.instanceStart.data;
+	let colors = geometry.attributes.instanceColorStart.data;
+	let count = 0;
+	for (let edge of edges) {
+		let [a, b] = edge;
+		if (!vertices[a] || !vertices[b]) continue;
+		let seam = Toolbox.selected.id == 'seam_tool' && element.getSeam(edge);
+		let color = seam == 'join' ? join_selected : seam == 'divide' ? divide_selected : white;
+		positions.array.set(vertices[a], count * 6);
+		positions.array.set(vertices[b], count * 6 + 3);
+		color.toArray(colors.array, count * 6);
+		color.toArray(colors.array, count * 6 + 3);
+		count++;
+	}
+	geometry.instanceCount = count;
+	positions.needsUpdate = colors.needsUpdate = true;
+	lines.visible = count > 0;
+}
+
 new NodePreviewController(Mesh, {
 	setup(element) {
 		let mesh = element.mesh;
@@ -1225,6 +1284,7 @@ new NodePreviewController(Mesh, {
 		})
 		mesh.geometry.attributes.position.needsUpdate = true;
 		mesh.outline.geometry.attributes.position.needsUpdate = true;
+		updateSelectedEdges(element, transformed_vertices);
 		mesh.frustumCulled = false;
 	},
 	updateGeometry(element, vertex_offsets) {
@@ -1428,6 +1488,7 @@ new NodePreviewController(Mesh, {
 		mesh.geometry.computeBoundingSphere();
 		mesh.vertex_points.geometry.computeBoundingSphere();
 		mesh.outline.geometry.computeBoundingSphere();
+		updateSelectedEdges(element, vertices);
 		mesh.frustumCulled = true;
 
 		Mesh.preview_controller.updateHighlight(element);
@@ -1571,11 +1632,9 @@ new NodePreviewController(Mesh, {
 		NodePreviewController.prototype.updateSelection.call(this, element);
 
 		let mesh = element.mesh;
-		let white = new THREE.Color(0xffffff);
+		updateSelectedEdges(element, element.vertices);
 		let join = new THREE.Color(0x16d606);
 		let divide = new THREE.Color(0xff4400);
-		let join_selected = new THREE.Color(0x6bffcb);
-		let divide_selected = new THREE.Color(0xff8c69);
 		let selected_vertices = element.getSelectedVertices();
 		let selected_edges = element.getSelectedEdges();
 		let selected_faces = element.getSelectedFaces();

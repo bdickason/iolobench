@@ -600,6 +600,8 @@ constructor ( object, preview ) {
 
 		event.preventDefault();
 		scope.hasMoved = false
+		// The preview already started a selection rectangle on pointerdown.
+		if (scope.preview.selection.sr_move_f) return;
 		
 		if ( Keybinds.extra.preview_rotate.keybind.isTriggered(event) ) {
 

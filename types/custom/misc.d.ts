@@ -173,6 +173,8 @@ declare function getRotationInterval(event?: Event): number;
 function getFocusedTextInput(): HTMLElement | undefined
 
 declare const Pressing: {
+	midi_precision: boolean
+	isMultiSelect(event?: Event): boolean
 	shift: boolean
 	ctrl: boolean
 	alt: boolean

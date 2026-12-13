@@ -1,3 +1,5 @@
+import { isMac } from './keyboard';
+
 /**
  * Shared Actions is a system in Blockbench to allow actions (including in toolbars, menus, via action control, or keybinding) to run different code in different cases, such as in different modes or different panels.
  * As an example, the "Duplicate" action runs code to duplicate elements when used in the outliner, and duplicates textures when used in the textures panel.
@@ -167,11 +169,10 @@ BARS.defineActions(() => {
 		}
 	})
 	Blockbench.onUpdateTo('5.1.0-beta.0', () => {
-		const isMac = SystemInfo?.platform == 'darwin' || navigator.userAgent.includes('Mac OS');
 		if (!isMac) return;
 		delete Keybinds.stored.delete;
 	})
-	new Action('delete', {
+	const deleteAction = new Action('delete', {
 		icon: 'delete',
 		category: 'edit',
 		keybind: new Keybind({key: 46}, {
@@ -185,6 +186,16 @@ BARS.defineActions(() => {
 			SharedActions.run('delete', event);
 		}
 	})
+	if (isMac) {
+		// Use set() because the constructor maps forward Delete to Backspace on macOS.
+		deleteAction.addSubKeybind('alternate',
+			tl('keybindings.item.delete.alternate', null, 'Alternate Shortcut'),
+			new Keybind().set({key: 46, alt: null}),
+			(event) => {
+				if (!deleteAction.keybind.isTriggered(event)) deleteAction.trigger(event);
+			}
+		);
+	}
 	new Action('duplicate', {
 		icon: 'content_copy',
 		category: 'edit',

@@ -1107,8 +1107,7 @@ new TransformerModule('preview_model', {
 		let interval = 1;
 		
 		if (channel == 'rotation') {
-			value = angle;
-			interval = getRotationInterval(event)
+			return this.snapRotation(angle, event);
 		} else if (channel == 'position') {
 			interval = getSpatialInterval(context.event);
 			

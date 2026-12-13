@@ -63,11 +63,26 @@ export class TransformerModule implements TransformerModuleOptions {
 		TransformerModule.modules[id] = this;
 	}
 
-	dispatchPointerDown(context: TransformContext) {
+	private previous_angle?: number
+	private rotation_delta = 0
+
+	dispatchPointerDown(context: TransformContext & {angle?: number}) {
+		this.previous_angle = context.angle;
+		this.rotation_delta = 0;
 		this.previous_value = null;
 		this.initial_value = null;
 
 		if (this.onPointerDown) this.onPointerDown(context);
+	}
+	snapRotation(angle: number, event: Event) {
+		// Keep the unsnapped drag continuous across ±180° and modifier changes.
+		this.rotation_delta += Math.trimDeg(angle - (this.previous_angle ?? angle));
+		this.previous_angle = angle;
+		this.initial_value ??= 0;
+		this.previous_value ??= 0;
+		let interval = getRotationInterval(event);
+		if (interval == 22.5 && !Format.rotation_snap) interval = 45;
+		return Math.round(this.rotation_delta / interval) * interval;
 	}
 	dispatchMove(context: TransformContextMove) {
 		if (!Condition(this.use_condition)) return;

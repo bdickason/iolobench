@@ -26,13 +26,17 @@ Use the [documentation index](IOLOBENCH.md) for source routers and cross-directo
 | Web or Electron bundle | `npm run build-web` or `npm run build-electron` for the affected target. Run both sequentially for shared bundling changes. Both write `dist/bundle.js`, so build the target you intend to smoke-test last. |
 | UI or input behavior | Check the affected interaction in the running app with `npm run dev` for Electron or `npm run serve` for web. Use the actual MIDI device for physical pad and LED checks. |
 
-The package currently has no automated test command. Use focused smoke checks for behavior that bundling or TypeScript cannot verify. Builds already print a short summary. For a verbose diagnostic run, capture stdout and stderr in a temporary log, keep the exit status, and read the matching errors or a short tail first.
+Builds already print a short summary. For a verbose diagnostic run, capture stdout and stderr in a temporary log, keep the exit status, and read the matching errors or a short tail first.
+
+For renderer tests and one-off probes, prefer the shared [smoke runner](scripts/smoke/run.cjs). Run `npm run build-electron` after renderer changes or a web build. Then run `npm run smoke:iolobench` for all checks or `npm run smoke:iolobench -- angle edge-width` for a subset. Run the smoke command directly so the same saved command prefix applies across cases.
+
+To add a check, copy [delete.cjs](scripts/smoke/delete.cjs) to a new file alongside it and add its basename without the extension to `cases` in the runner. The exported function runs in the renderer, so keep helpers inside it. Throw on failure and return any diagnostic output. The runner accepts registered names only. It launches a hidden Electron window with a fresh temporary profile per test and removes the profile after exit. The [test main process](scripts/smoke/main.cjs) blocks HTTP and HTTPS requests and skips the installed app's startup and menu handling. Tests have Node access outside the Codex sandbox, so use trusted local code only.
 
 `npm run generate-docs` writes the generated API reference to `docs/reference/`. TypeDoc cleans that output directory on each run. The hand-maintained walkthroughs live in `docs/architecture/`.
 
 ## Local macOS app
 
-From this checkout with dependencies installed, run `npm run install-macos-dev` once. It installs `~/Applications/iolobench.app` and `~/.local/bin/iolobench`. Make sure `~/.local/bin` is on your shell's `PATH`. Search for **iolobench** in os4 Launcher, or open the app in Finder. macOS launches it on demand, independently of a terminal.
+From this checkout with dependencies installed, run `npm run install-macos-dev` once. It installs `~/Applications/iolobench.app` and `~/.local/bin/iolobench`. Make sure `~/.local/bin` is on your shell's `PATH`. Run `iolobench start` from any directory to open the app or bring the running instance to the front. You can also search for **iolobench** in os4 Launcher or open the app in Finder. macOS launches it on demand, independently of a terminal.
 
 The app runs the existing Electron renderer build on each launch using the absolute Node path recorded during setup. It then loads the Electron main process and renderer from this checkout. After editing code, choose **iolobench → Restart** or run `iolobench restart` from any directory. The CLI opens the app if it is closed. A running instance handles the request and prompts for unsaved work as each window closes. Cancel stops the restart and keeps that window open. Earlier windows may already have closed. The command returns when macOS accepts the launch request, which can be before a save prompt or rebuild completes.
 
@@ -67,7 +71,7 @@ If the checkout moves, the recorded Node executable is removed, or Electron or t
 ### MIDI Fighter
 
 - The Spectra connects through desktop Web MIDI. Its physical note map and LED velocities were checked on the connected unit. Dialog pads invoke the existing buttons so disabled controls and message box checkbox results follow the normal click behavior.
-- Pad 16 holds `Pressing.midi_precision` for spatial and rotation snapping and acts as Cancel in dialogs. The drag interval helpers combine that state with Cmd and the touch keyboard overrides.
+- Pad 16 holds `Pressing.midi_precision` for spatial and rotation snapping and acts as Cancel in dialogs. The viewport, Outliner and UV editor also use the held pad for Cmd-style multi-selection. In the viewport, hold the pad and left-drag to box-select in the active selection mode. The pad leaves keyboard and touch modifier state unchanged.
 
 ### Branding
 

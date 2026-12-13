@@ -177,7 +177,7 @@ export abstract class OutlinerElement extends OutlinerNode {
 			})
 
 		//Control
-		} else if (event && allow_multi_select && (event.ctrlOrCmd || event.shiftKey || Pressing.overrides.ctrl || Pressing.overrides.shift)) {
+		} else if (event && allow_multi_select && (Pressing.isMultiSelect(event) || event.shiftKey || Pressing.overrides.shift)) {
 			if (Outliner.selected.includes(this)) {
 				this.unselect(true);
 			} else {

@@ -480,6 +480,7 @@ export const Canvas = {
 				let {mesh} = element;
 				if (element.selected && mesh.outline) edit(mesh.outline);
 				if (mesh.vertex_points) edit(mesh.vertex_points);
+				if (mesh.selectedEdges) edit(mesh.selectedEdges);
 				if (mesh.pathLine) edit(mesh.pathLine);
 				if (mesh.spaceLine) edit(mesh.spaceLine);
 				if (mesh.grid_box) edit(mesh.grid_box);

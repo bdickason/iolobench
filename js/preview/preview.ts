@@ -1033,12 +1033,15 @@ export class Preview {
 		if (Transformer.hoverAxis !== null) return;
 		let is_canvas_click = Keybinds.extra.preview_select.keybind.key == event.which || event.button === 0 || (Modes.paint && Keybinds.extra.paint_secondary_color.keybind.isTriggered(event));
 
+		let area_select = Keybinds.extra.preview_area_select.keybind.isTriggered(event) ||
+			(Modes.edit && Pressing.midi_precision && event.button === 0 && event.pointerType !== 'touch' && !event.altKey && !Pressing.overrides.alt);
+
 		let _data = is_canvas_click && this.raycast(event);
 		if (_data) {
 			let data = _data as RaycastResult;
 			this.selection.click_target = data;
 
-			let multi_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'multi_select');
+			let multi_select = Pressing.midi_precision || Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'multi_select');
 			let group_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'group_select');
 			let loop_select = Keybinds.extra.preview_select.keybind.additionalModifierTriggered(event, 'loop_select');
 
@@ -1414,7 +1417,7 @@ export class Preview {
 				Blockbench.dispatchEvent('canvas_click', data)
 			}
 
-			if (Keybinds.extra.preview_area_select.keybind.isTriggered(event)) {
+			if (area_select) {
 				this.startSelRect(event)
 			}
 			
@@ -1424,7 +1427,7 @@ export class Preview {
 			Toolbox.selected.onCanvasClick({event, type: 'none'});
 		}
 
-		if (Keybinds.extra.preview_area_select.keybind.isTriggered(event)) {
+		if (area_select) {
 			this.startSelRect(event)
 		} else {
 			return false;
@@ -1780,8 +1783,8 @@ export class Preview {
 		
 		let rect_start: ArrayVector2 = [c.ax, c.ay];
 		let rect_end: ArrayVector2 = [c.bx, c.by];
-		let extend_selection = (event.shiftKey || Pressing.overrides.shift) ||
-				((event.ctrlOrCmd || Pressing.overrides.ctrl) && !Keybinds.extra.preview_area_select.keybind.ctrl && !Keybinds.extra.preview_area_select.keybind.meta)
+		let extend_selection = event.shiftKey || Pressing.overrides.shift ||
+				(Pressing.isMultiSelect(event) && !Keybinds.extra.preview_area_select.keybind.ctrl && !Keybinds.extra.preview_area_select.keybind.meta)
 		let selection_mode = BarItems.selection_mode.value;
 		let spline_selection_mode = (BarItems.spline_selection_mode as BarSelect).value;
 
