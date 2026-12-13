@@ -1,12 +1,6 @@
-module.exports = async function () {
-	newProject('free')
-	Dialog.open?.hide()
-	const group = new Group({name: 'moving'}).init()
-	Modes.options.animate.select()
-	const animation = new Animation({name: 'path', length: 2, loop: 'loop'}).add()
-	animation.select()
+module.exports = async function ({ createAnimation }) {
+	const { group, bone: track } = createAnimation({name: 'path', length: 2, loop: 'loop'})
 	group.select()
-	const track = animation.getBoneAnimator(group)
 	const key = track.createKeyframe({x: 0}, 0, 'position', true)
 	track.createKeyframe({x: 5}, 1, 'position', true)
 	key.select()

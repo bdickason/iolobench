@@ -4,7 +4,7 @@ const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const electron = require('electron')
 
-const cases = ['delete', 'angle', 'edge-width', 'opacity', 'restart-animation', 'cadence', 'motion-trails']
+const cases = [...new Set(Object.values(require('./cases.cjs')).flat())]
 const selected = process.argv.slice(2)
 if (selected.some((name) => !cases.includes(name))) {
 	console.error('Available smoke tests:', cases.join(', '))

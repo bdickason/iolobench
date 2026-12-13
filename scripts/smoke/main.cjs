@@ -25,7 +25,8 @@ app
 			throw Error('Renderer failed to start. Run npm run build-electron first.')
 		}
 		const test = require('./' + name + '.cjs')
-		const result = await contents.executeJavaScript(`(${test})()`)
+		const helpers = require('./helpers.cjs')
+		const result = await contents.executeJavaScript(`(${test})((${helpers})())`)
 		console.log('PASS', name, result ?? '')
 		app.exit(0)
 	})

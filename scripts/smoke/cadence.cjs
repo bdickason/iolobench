@@ -1,13 +1,5 @@
-module.exports = async function () {
-	const check = (ok, label) => { if (!ok) throw Error(label) }
-	const near = (a, b, label) => check(Math.abs(a - b) < 1e-6, label + ': ' + a + ' vs ' + b)
-	newProject('free')
-	Dialog.open?.hide()
-	const group = new Group({name: 'pose'}).init()
-	Modes.options.animate.select()
-	const animation = new Animation({name: 'test', loop: 'hold', length: 1, snapping: 24}).add()
-	animation.select()
-	const bone = animation.getBoneAnimator(group)
+module.exports = async function ({ createAnimation, check, near }) {
+	const { group, animation, bone } = createAnimation({name: 'test', loop: 'hold', length: 1, snapping: 24})
 	for (const time of [0, 1]) {
 		bone.createKeyframe({x: time * 24, y: 'query.anim_time * 24'}, time, 'position', false)
 		bone.createKeyframe({x: time * 96}, time, 'opacity', false)

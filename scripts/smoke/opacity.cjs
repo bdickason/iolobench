@@ -1,7 +1,5 @@
-module.exports = async function () {
-	const check = (ok, label) => { if (!ok) throw Error(label) }
-	newProject('free')
-	Dialog.open?.hide()
+module.exports = async function ({ createProject, check }) {
+	createProject()
 	const group = new Group({name: 'parent'}).init()
 	const cube = new Cube({from: [-1,-1,-1], to: [1,1,1]}).addTo(group).init()
 	const other = new Cube({from: [-1,-1,-1], to: [1,1,1]}).init()

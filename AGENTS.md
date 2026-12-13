@@ -9,7 +9,7 @@ Refer to this fork as 'iolobench' vs the original repo 'blockbench.'
 
 ## Where to start
 
-Start at the [documentation index](IOLOBENCH.md). Read the relevant source directory routers and architecture walkthroughs before changing a subsystem, then verify the path in source. Update those documents when behavior, ownership, or entry points change. Use the [local development guide](IOLOBENCH_DEVELOPMENT.md) for the smallest applicable validation check and keep these root instructions short.
+Start at the [documentation index](IOLOBENCH.md). Read the matching source router and relevant walkthrough section before changing a subsystem, then search for the named symbols in source. Update those documents when behavior, ownership, or entry points change. Use the [local development guide](IOLOBENCH_DEVELOPMENT.md) for the smallest applicable validation check and keep these root instructions short.
 
 ## Philosophy
 

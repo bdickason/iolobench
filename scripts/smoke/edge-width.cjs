@@ -1,6 +1,5 @@
-module.exports = async function () {
-	newProject('free')
-	Dialog.open?.hide()
+module.exports = async function ({ createProject }) {
+	createProject()
 	const el = new Mesh({}).init()
 	el.select()
 	BarItems.selection_mode.set('edge')

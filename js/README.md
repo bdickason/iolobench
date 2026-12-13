@@ -1,7 +1,14 @@
 # Renderer source
 
-[main.ts](main.ts) assembles the renderer through ordered imports. [boot_loader.js](boot_loader.js) initializes interface components, previews and the render loop. [globals.js](globals.js) and the globals exposed by individual modules form part of the runtime and plugin surface. Check [build.js](../build.js) and the [desktop](desktop.ts) and [web](web.ts) entry code for platform-specific behavior.
+| Task | Source and symbols | Smoke cases |
+|---|---|---|
+| Startup | [main.ts](main.ts) → [boot_loader.js](boot_loader.js), [globals.js](globals.js), [build targets](../build.js), [desktop](desktop.ts), [web](web.ts) | Manual |
+| Selection and history | [misc.js](misc.js) → `updateSelection`, [undo.js](undo.js) → `UndoSystem`, [modes.ts](modes.ts) → `Modes` | `angle`, `cadence` |
+| Desktop identity | [Shell](../index.html), [About](interface/about.ts), [launcher](../scripts/dev_electron.js), [package](../package.json) | Manual |
 
-Start in the [interface router](interface/README.md) for command dispatch, the [project router](io/README.md) for document state, and the [viewport router](preview/README.md) for input or rendering. [modes.ts](modes.ts) owns the mode registry and switching. [misc.js](misc.js) reconciles selection across the active project, panels and gizmos. [undo.js](undo.js) implements per-project history through the global `Undo` accessor.
+Check [commands](interface/README.md), [projects](io/README.md) or [viewport](preview/README.md) for subsystem entry points. Many feature modules register actions and panels during startup and read the active globals `Project`, `Format`, `Modes` and `Toolbox`. Preserve initialization order and check which project and mode a callback runs against. See [runtime and projects](../docs/architecture/runtime-and-projects.md) and [undo and redo](../docs/architecture/undo-and-redo.md).
 
-Many feature modules register actions and panels during startup and read the active globals `Project`, `Format`, `Modes` and `Toolbox`. Preserve initialization order and check which project and mode a callback runs against. See [runtime and projects](../docs/architecture/runtime-and-projects.md) and [undo and redo](../docs/architecture/undo-and-redo.md).
+## Branding
+
+- The header and About dialog use [iolobench-logo.png](../assets/iolobench-logo.png). The compact header and loading screen use [iolobench-mark.png](../assets/iolobench-mark.png). Electron Builder uses the icons in [build/](../build/), while Electron at runtime and the web app use the root icon files.
+- On macOS, Cmd+Tab uses [build/icon.icns](../build/icon.icns) in the Electron bundle. The development launcher uses a temporary copy for `npm run dev` and installs a persistent copy for the local app.

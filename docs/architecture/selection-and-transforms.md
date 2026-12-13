@@ -25,4 +25,4 @@ In Edit mode, the [mesh preview controller](../../js/outliner/types/mesh.js) dra
 
 ## Rotation snapping
 
-The [gizmo](../../js/modeling/transform/transform_gizmo.js) records the pointer angle on press. [TransformerModule.snapRotation](../../js/modeling/transform/transform_modules.ts) accumulates the unrounded change across ±180° before snapping it for edit, animation and preview model drags. Shift selects 45° steps relative to the start of the drag, even when pressed partway through. Fine modifiers and formats that require 22.5° steps retain their [rotation intervals](../../js/modeling/transform.js).
+The [gizmo](../../js/modeling/transform/transform_gizmo.js) records the pointer angle on press. [TransformerModule.snapRotation](../../js/modeling/transform/transform_modules.ts) accumulates the unrounded change across ±180° before snapping it for edit, animation and preview model drags. In the same module, `getGizmoRotationInterval` promotes Shift to 45° steps relative to the start of the drag, even when pressed partway through. Fine modifiers and formats that require 22.5° steps retain their [rotation intervals](../../js/modeling/transform.js).

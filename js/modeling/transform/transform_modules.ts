@@ -1,3 +1,10 @@
+// Only drag gestures promote the ordinary Shift step. Numeric fields and
+// formats with fixed rotation increments keep their original 22.5° step.
+function getGizmoRotationInterval(event: Event) {
+	const interval = getRotationInterval(event);
+	return interval == 22.5 && !Format.rotation_snap ? 45 : interval;
+}
+
 interface TransformContext {
 	event: Event
 }
@@ -80,8 +87,7 @@ export class TransformerModule implements TransformerModuleOptions {
 		this.previous_angle = angle;
 		this.initial_value ??= 0;
 		this.previous_value ??= 0;
-		let interval = getRotationInterval(event);
-		if (interval == 22.5 && !Format.rotation_snap) interval = 45;
+		const interval = getGizmoRotationInterval(event);
 		return Math.round(this.rotation_delta / interval) * interval;
 	}
 	dispatchMove(context: TransformContextMove) {

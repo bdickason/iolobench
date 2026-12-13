@@ -1,6 +1,5 @@
-module.exports = async function () {
-	newProject('free')
-	Dialog.open?.hide()
+module.exports = async function ({ createProject }) {
+	createProject()
 	const cube = new Cube({ from: [-1, -1, -1], to: [1, 1, 1] }).init()
 	cube.select()
 	BarItems.rotate_tool.select()
