@@ -28,17 +28,22 @@ function restartLocalApp() {
 	if (restartWindow) return;
 	restartWindow = all_wins[0];
 	if (restartWindow) {
+		console.log('Restart requested, closing window', restartWindow.id);
 		focusWindow(restartWindow);
 		restartWindow.close();
 	}
 }
 
 if (localApp) {
+	app.on('iolobench-restart', restartLocalApp);
 	app.on('will-quit', () => {
 		if (restartWindow) app.relaunch({ args: [] });
 	});
 	ipcMain.on('window-close-canceled', event => {
-		if (restartWindow?.webContents === event.sender) restartWindow = undefined;
+		if (restartWindow?.webContents === event.sender) {
+			console.log('Restart canceled');
+			restartWindow = undefined;
+		}
 	});
 	app.on('activate', () => {
 		if (all_wins.length) focusWindow(all_wins[0]);
@@ -233,7 +238,10 @@ app.commandLine.appendSwitch('enable-accelerated-video')
 
 app.on('second-instance', function (event, argv, cwd, data) {
 	if (localApp) {
-		if (data?.restart) restartLocalApp();
+		if (data?.restart) {
+			// Older installed launchers deliver directly until reinstalled.
+			if (!app.commandLine.hasSwitch('iolobench-queued-restarts')) restartLocalApp();
+		}
 		else if (all_wins.length) focusWindow(all_wins[0]);
 		return;
 	}

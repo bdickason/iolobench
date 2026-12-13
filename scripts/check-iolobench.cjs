@@ -46,6 +46,7 @@ if (requested.some(name => !valid.includes(name))) {
 const scopes = new Set(requested.length ? requested : changes().map(scope))
 run('whitespace', 'git', ['diff', '--no-ext-diff', '--no-textconv', '--check', 'HEAD'])
 run('docs', process.execPath, ['scripts/check-docs.cjs'])
+if (scopes.has('full')) run('desktop lifecycle', process.execPath, ['--test', 'scripts/mac_lifecycle.test.mjs'])
 scopes.delete('docs')
 if (scopes.size) {
 	const full = scopes.has('full')
