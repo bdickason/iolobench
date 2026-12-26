@@ -66,7 +66,8 @@ export class Group extends OutlinerNode {
 	}
 	select(event, is_outliner_click) {
 		if (Blockbench.hasFlag('renaming') || this.locked) return this;
-		var allSelected = Group.multi_selected.length == 1 && Group.first_selected === this && Outliner.selected.length && this.matchesSelection();
+		// Only viewport picks toggle a fully selected group to group-only selection.
+		const allSelected = !is_outliner_click && Outliner.selected.length && this.matchesSelection();
 		let previous_first_selected = Project.selected_elements[0];
 		let multi_select = Pressing.isMultiSelect(event) && !Modes.animate;
 		if (!event) event = true
@@ -137,13 +138,13 @@ export class Group extends OutlinerNode {
 		this.select(event, is_outliner_click);
 		Undo.finishSelection('Select group');
 	}
-	multiSelect() {
+	multiSelect(select_children = true) {
 		if (this.locked) return this;
 		this.selected = true;
 		Group.multi_selected.safePush(this);
-		this.children.forEach(function(s) {
-			s.markAsSelected()
-		})
+		if (select_children) {
+			this.children.forEach(child => child.markAsSelected());
+		}
 		TickUpdates.selection = true;
 		return this;
 	}
@@ -492,6 +493,13 @@ Group.addBehaviorOverride({
 	];
 	Group.prototype.menu = new Menu([
 		...Outliner.control_menu_group,
+		{name: tl('menu.group.select_only', undefined, 'Select Group Only'), icon: 'folder', condition: {modes: ['edit']}, click(group) {
+			Undo.initSelection();
+			unselectAllElements();
+			group.multiSelect(false);
+			updateSelection();
+			Undo.finishSelection('Select group only');
+		}},
 		new MenuSeparator('settings'),
 		'edit_bedrock_binding',
 		'set_element_marker_color',

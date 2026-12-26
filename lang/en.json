@@ -2503,6 +2503,7 @@
 	"menu.locator.ignore_inherited_scale": "Ignore Inherited Scale",
 	"menu.null_object.lock_ik_target_rotation": "Lock IK Target Rotation",
 
+	"menu.group.select_only": "Select Group Only",
 	"menu.group.sort": "Sort",
 
 	"menu.brush_presets.dialog": "Brush Presets...",

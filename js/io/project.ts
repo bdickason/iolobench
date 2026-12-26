@@ -37,6 +37,7 @@ export class ModelProject {
 	 * The path under which a project file is saved, if available
 	 */
 	save_path: string
+	export_gltf_on_save: boolean
 	/**
 	 * The path under which an exported file is saved, if available
 	 */
@@ -645,6 +646,9 @@ new Property(ModelProject, 'boolean', 'front_gui_light', {
 new Property(ModelProject, 'vector', 'visible_box', {
 	exposed: false,
 	default: [1, 1, 0]
+});
+new Property(ModelProject, 'boolean', 'export_gltf_on_save', {
+	exposed: false,
 });
 new Property(ModelProject, 'string', 'variable_placeholders', {
 	exposed: false,

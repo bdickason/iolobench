@@ -11,5 +11,6 @@ Check [commands](interface/README.md), [projects](io/README.md) or [viewport](pr
 
 ## Branding
 
+- [setProjectTitle](interface/interface.js) displays `Scene name - ioloBench` in the window title and custom header.
 - The header and About dialog use [iolobench-logo.png](../assets/iolobench-logo.png). The compact header and loading screen use [iolobench-mark.png](../assets/iolobench-mark.png). Electron and the web manifest reuse the app icons in [build/](../build/). The favicon, touch and maskable icons, and original artwork live in [icons/](../icons/).
 - On macOS, Cmd+Tab uses [build/icon.icns](../build/icon.icns) in the Electron bundle. The development launcher uses a temporary copy for `npm run dev` and installs a persistent copy for the local app.

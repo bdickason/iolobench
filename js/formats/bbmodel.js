@@ -1,4 +1,4 @@
-import { trackProjectSave } from '../io/project_save';
+import { exportGltfOnSave, trackProjectSave } from '../io/project_save';
 import { invertMolang } from '../util/molang';
 import LZUTF8 from '../lib/lzutf8'
 import { fs } from '../native_apis';
@@ -149,6 +149,12 @@ var codec = new Codec('project', {
 				this.write(content, path);
 			} : null,
 		}, path => this.afterDownload(path))
+	},
+	afterSave(path) {
+		Codec.prototype.afterSave.call(this, path);
+		if (isApp && !this.context && Project.export_gltf_on_save && /\.bbmodel$/i.test(path)) {
+			exportGltfOnSave(path.replace(/\.bbmodel$/i, '.gltf'));
+		}
 	},
 	async exportCollection(collection) {
 		this.context = collection;

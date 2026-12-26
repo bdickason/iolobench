@@ -2,7 +2,7 @@
 
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
-| Tree and selection | [outliner.js](outliner.js) → `NodePreviewController`, [OutlinerNode](abstract/outliner_node.ts), [OutlinerElement](abstract/outliner_element.ts), [Group](types/group.js) | `modifiers` |
+| Tree and selection | [outliner.js](outliner.js) → `NodePreviewController`, [OutlinerNode](abstract/outliner_node.ts), [OutlinerElement](abstract/outliner_element.ts), [Group](types/group.js) → `select`, `multiSelect`, group context menu | `group-selection`, `modifiers` |
 | Geometry | [Mesh](types/mesh.js) → `MeshFace`, `updateSelectedEdges`, [Cube](types/cube.js) → `CubeFace`, [Face](abstract/face.ts) → `getTexture` | `edge-width` |
 | Opacity and copies | [Element panel](element_panel.ts), [Outliner](outliner.js) → `duplicate` | `opacity` |
 

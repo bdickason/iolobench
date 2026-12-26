@@ -26,7 +26,7 @@ app
 		}
 		const test = require('./' + name + '.cjs')
 		const helpers = require('./helpers.cjs')
-		const result = name === 'unsaved-work'
+		const result = name === 'unsaved-work' || name === 'gltf-save'
 			? await test(win, helpers)
 			: await contents.executeJavaScript(`(${test})((${helpers})())`)
 		console.log('PASS', name, result ?? '')

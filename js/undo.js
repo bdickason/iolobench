@@ -936,7 +936,7 @@ UndoSystem.selectionSave = class {
 			for (let uuid of this.groups) {
 				let group = OutlinerNode.uuids[uuid];
 				if (group instanceof Group) {
-					group.multiSelect();
+					group.multiSelect(this.mode !== 'edit' || this.elements.length > 0);
 				}
 			}
 		}

@@ -190,6 +190,16 @@ export const MenuBar = {
 			new MenuSeparator('project'),
 			'save_project',
 			'save_project_as',
+			{
+				id: 'export_gltf_on_save',
+				name: 'Export glTF on Save',
+				condition: () => isApp && !!Project,
+				icon: () => Project.export_gltf_on_save ? 'check_box' : 'check_box_outline_blank',
+				click() {
+					Project.export_gltf_on_save = !Project.export_gltf_on_save;
+					Project.saved = false;
+				}
+			},
 			'save_project_incremental',
 			'convert_project',
 			'close_project',

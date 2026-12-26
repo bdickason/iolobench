@@ -3,6 +3,7 @@
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
 | Native project | [generic.ts](generic.ts), [bbmodel.js](bbmodel.js) → `compile`, `parse`, merge, `save_project` | `opacity`, `cadence`, `unsaved-work` |
+| Automatic glTF | [bbmodel.js](bbmodel.js) → `afterSave`, [glTF](standards/gltf.js) → `compile` | `gltf-save` |
 | Animation warnings | [opacity_export.js](../animations/opacity_export.js) → `warnOpacityExport`, [Bedrock](bedrock/bedrock_animation.js), [Java](java/modded_entity.ts) | `opacity` |
 | Interchange | [OBJ](standards/obj.js), [Import OBJ](../modeling/mesh/import_obj.ts), [glTF](standards/gltf.js) | Manual |
 
