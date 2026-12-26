@@ -782,6 +782,7 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 			KnifeToolContext.current.cancel();
 		} else if (Keybinds.extra.confirm.keybind.isTriggered(e)) {
 			KnifeToolContext.current.apply();
+			used = true;
 		}
 	}
 	//Keybinds
@@ -889,6 +890,12 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 			TextureLayer.selected.resolveLimbo(false);
 			used = true;
 		}
+	} else if (
+		e.key == 'Enter' && !e.repeat && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey &&
+		!used && !e.defaultPrevented && !input_focus && !ActionControl.open && !open_interface &&
+		Project && Prop.active_panel == 'outliner' && (Group.first_selected || Outliner.selected.length)
+	) {
+		used = SharedActions.runSpecific('rename', 'outliner', e);
 	}
 	if (ActionControl.open) {
 		used = ActionControl.handleKeys(e) || used

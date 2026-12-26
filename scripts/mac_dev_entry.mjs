@@ -1,5 +1,5 @@
 import { app, dialog, ipcMain } from 'electron';
-import { runtimeLog, captureRestarts } from './mac_lifecycle.mjs';
+import { runtimeLog, reportRestart, captureRestarts, captureProjectOpens } from './mac_lifecycle.mjs';
 import { Console } from 'node:console';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -7,14 +7,17 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const restart = process.argv.includes('--iolobench-restart');
-if (!app.requestSingleInstanceLock({ restart })) {
+const prefix = '--iolobench-request=';
+const requests = process.argv.filter(arg => arg.startsWith(prefix)).map(arg => arg.slice(prefix.length));
+if (!app.requestSingleInstanceLock({ restart, request: requests[0] })) {
 	app.exit(0);
 } else {
 	app.commandLine.appendSwitch('iolobench-local-app');
 	app.commandLine.appendSwitch('iolobench-queued-restarts');
-	captureRestarts(app, ipcMain);
+	captureProjectOpens(app, ipcMain);
 	app.setAppLogsPath();
 	const logs = app.getPath('logs');
+	captureRestarts(app, ipcMain, requests, (id, phase) => reportRestart(logs, id, phase));
 	const logPath = path.join(logs, 'main.log');
 	try {
 		const { repo, node } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
@@ -32,6 +35,7 @@ if (!app.requestSingleInstanceLock({ restart })) {
 		await import(pathToFileURL(path.join(repo, 'electron/main.js')).href);
 	} catch (error) {
 		console.error(error);
+		app.emit('iolobench-restart-status', 'failed');
 		dialog.showErrorBox('iolobench could not start', `${error.message}\n\nLog: ${logPath}`);
 		app.exit(1);
 	}

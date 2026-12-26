@@ -26,7 +26,9 @@ app
 		}
 		const test = require('./' + name + '.cjs')
 		const helpers = require('./helpers.cjs')
-		const result = await contents.executeJavaScript(`(${test})((${helpers})())`)
+		const result = name === 'unsaved-work'
+			? await test(win, helpers)
+			: await contents.executeJavaScript(`(${test})((${helpers})())`)
 		console.log('PASS', name, result ?? '')
 		app.exit(0)
 	})

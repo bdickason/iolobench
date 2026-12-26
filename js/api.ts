@@ -230,7 +230,7 @@ export const Blockbench = {
 	notification(title: string, text: string, icon?: string) {
 		Notification.requestPermission().then(status => {
 			if (status == 'granted') {
-				let n = new Notification(title, {body: text, icon: icon||'favicon.png'})
+				let n = new Notification(title, {body: text, icon: icon||'icons/favicon.png'})
 				n.onclick = function() {
 					if (isApp) {
 						currentwindow.focus();

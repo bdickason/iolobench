@@ -49,6 +49,29 @@ function installMacBundle() {
 	const plist = path.join(contents, 'Info.plist');
 	// The installed launcher and terminal development app have independent profiles and identities.
 	execFileSync('/usr/bin/plutil', ['-replace', 'CFBundleIdentifier', '-string', 'local.iolobench', plist]);
+	const type = 'local.iolobench.bbmodel';
+	const icon = 'iolobench-project.icns';
+	copyFileSync(path.join(repo, 'build', 'bbmodel.icns'), path.join(contents, 'Resources', icon));
+	for (const [key, declaration] of Object.entries({
+		CFBundleDocumentTypes: [{
+			CFBundleTypeName: 'iolobench Project',
+			CFBundleTypeRole: 'Editor',
+			CFBundleTypeIconFile: icon,
+			LSItemContentTypes: [type],
+		}],
+		UTExportedTypeDeclarations: [{
+			UTTypeIdentifier: type,
+			UTTypeDescription: 'iolobench Project',
+			UTTypeConformsTo: ['public.data', 'public.content'],
+			UTTypeIconFile: icon,
+			UTTypeTagSpecification: {
+				'public.filename-extension': ['bbmodel'],
+				'public.mime-type': 'model/vnd.blockbench.bbmodel',
+			},
+		}],
+	})) {
+		execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(declaration), plist]);
+	}
 	const entry = path.join(contents, 'Resources', 'app');
 	mkdirSync(entry);
 	writeFileSync(path.join(entry, 'package.json'), JSON.stringify({
@@ -63,6 +86,12 @@ function installMacBundle() {
 	signMacBundle(bundle);
 	finishInstall(source, cliPath, bundle, appPath, repo);
 	console.log(`Installed ${appPath} and ${cliPath}`);
+	const register = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
+	try {
+		execFileSync(register, ['-f', appPath]);
+	} catch (error) {
+		console.warn('Installed, but macOS could not refresh file associations:', error.message);
+	}
 }
 
 function cleanup() {

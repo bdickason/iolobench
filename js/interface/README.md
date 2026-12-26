@@ -3,7 +3,7 @@
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
 | Commands | [actions.ts](actions.ts) → `Action`, `Tool`, `BarItems`, [toolbars.ts](toolbars.ts) → `BARS`, [main tools](main_tools.ts) | `delete` |
-| Shortcuts | [keyboard.js](keyboard.js), [shared actions](shared_actions.ts), `Action.addSubKeybind` | `delete`, `restart-animation` |
+| Shortcuts | [keyboard.js](keyboard.js), [shared actions](shared_actions.ts), `Action.addSubKeybind` | `delete`, `rename`, `restart-animation` |
 | Dialogs | [dialog.ts](dialog.ts) → `Dialog`, [form.ts](form.ts) → `InputForm`, [interface.js](interface.js) → `NumericInput`, [styles](../../css/dialogs.css) | `forms` |
 | Controller | [midi_fighter.ts](midi_fighter.ts) → `initializeMidiFighter`, `onMessage`, `updateLights` (state only) | `modifiers` |
 

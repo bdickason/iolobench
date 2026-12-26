@@ -3,7 +3,7 @@ import { addStartScreenSection } from './interface/start_screen';
 import { initializeMidiFighter } from './interface/midi_fighter';
 import { electron, app, fs, PathModule, currentwindow, shell, ipcRenderer, process, nativeImage, SystemInfo } from './native_apis';
 import { separateThousands } from './util/math_util';
-import { wait } from './util/util';
+import { waitForProjectSaves } from './io/project_save';
 
 export const recent_projects = (function() {
 	let array: RecentProjectData[] = [];
@@ -676,45 +676,49 @@ document.getElementById('window_controls_button_close').addEventListener('click'
 })
 
 //Close
-let closeDialogPending = false;
+let closePending = false;
 window.onbeforeunload = function (event) {
-	try {
-		updateRecentProjectData()
-	} catch(err) {}
-
-
 	if (Blockbench.hasFlag('allow_closing')) {
 		try {
 			if (!Blockbench.hasFlag('allow_reload')) {
 				currentwindow.webContents.closeDevTools()
 			}
 		} catch (err) {}
-
-	} else if (ModelProject.all.find(project => !project.saved)) {
-		if (!closeDialogPending) {
-			closeDialogPending = true;
-			showUnsavedWorkDialog().then(async (all_saved) => {
-				if (all_saved) await wait(200);
-				await closeBlockbenchWindow();
-			}).catch(() => {
-				closeDialogPending = false;
-				ipcRenderer.send('window-close-canceled');
-			});
-		}
-
-		event.returnValue = true;
-		return true;
-	} else {
-		setTimeout(closeBlockbenchWindow, 1);
-		return false;
+		return;
 	}
+
+	// Veto the native close synchronously, including retries during a save.
+	event.preventDefault();
+	if (!closePending) {
+		closePending = true;
+		setTimeout(() => requestWindowClose().catch(error => {
+			if (error) console.error('Window close failed', error);
+			closePending = false;
+			ipcRenderer.send('window-close-canceled');
+		}), 1);
+	}
+	return false;
 }
 
-async function closeBlockbenchWindow() {
-	for (let project of ModelProject.all.slice()) {
-		project.closeOnQuit();
+async function requestWindowClose() {
+	try {
+		updateRecentProjectData()
+	} catch(err) {}
+
+	await waitForProjectSaves();
+	const unsaved = ModelProject.all.filter(project => !project.saved);
+	const versions = new Map(unsaved.map(project => [project, project.editVersion]));
+	let discard = false;
+	if (unsaved.length) {
+		ipcRenderer.send('window-close-prompt');
+		discard = !await showUnsavedWorkDialog(unsaved);
+		await waitForProjectSaves();
 	}
-	AutoBackup.removeAllBackups();
+	const needsPrompt = () => ModelProject.all.some(project =>
+		!project.saved && (!discard || versions.get(project) !== project.editVersion)
+	);
+	if (needsPrompt()) return requestWindowClose();
+
 	if (Blockbench.hasFlag('update_downloaded')) {
 		await new Promise(resolve => {
 			Blockbench.showMessageBox({
@@ -725,6 +729,10 @@ async function closeBlockbenchWindow() {
 			}, resolve);
 		})
 	}
+	await AutoBackup.removeProjectBackups(ModelProject.all.map(project => project.uuid));
+	await waitForProjectSaves();
+	if (needsPrompt()) return requestWindowClose();
+	for (const project of ModelProject.all.slice()) project.closeOnQuit();
 	window.onbeforeunload = null;
 	Blockbench.addFlag('allow_closing');
 	Blockbench.dispatchEvent('before_closing', {});
