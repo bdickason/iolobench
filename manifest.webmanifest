@@ -4,17 +4,17 @@
 	"name": "Blockbench",
 	"icons": [
 		{
-			"src": "favicon.png",
+			"src": "icons/favicon.png",
 			"type": "image/png",
 			"sizes": "128x128"
 		},
 		{
-			"src": "icon.png",
+			"src": "build/icon.png",
 			"type": "image/png",
 			"sizes": "1024x1024"
 		},
 		{
-			"src": "icon_maskable.png",
+			"src": "icons/icon_maskable.png",
 			"type": "image/png",
 			"sizes": "256x256",
 			"purpose": "maskable"

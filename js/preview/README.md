@@ -2,7 +2,7 @@
 
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
-| Pick and navigate | [preview.ts](preview.ts) → `Preview.click`, `Preview.raycast`, [OrbitControls](OrbitControls.js) | `pickers` |
+| Pick and navigate | [preview.ts](preview.ts) → `Preview.click`, `Preview.raycast`, [OrbitControls](OrbitControls.js) | `pickers`, `space-pan` |
 | Scene updates and capture | [canvas.js](canvas.js) → `Canvas.updateView`, `withoutGizmos`, [screenshot.js](screenshot.js) | Manual |
 | Materials | [opacity.js](opacity.js) → `updateOpacity` | `opacity` |
 

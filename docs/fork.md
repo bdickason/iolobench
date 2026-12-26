@@ -16,7 +16,7 @@ When incorporating upstream fixes, compare the behavior above with the correspon
 
 | Feature | Local logic or owner | Integration points | Smoke cases or manual checks |
 |---|---|---|---|
-| Desktop identity | [Launcher](../scripts/dev_electron.js), [installed entry](../scripts/mac_dev_entry.mjs) | [Desktop main](../electron/main.js), shell, About | Manual launch, restart, cancel close, icons |
+| Desktop identity | [Launcher](../scripts/dev_electron.js), [installed entry](../scripts/mac_dev_entry.mjs), [lifecycle](../scripts/mac_lifecycle.mjs) | [Desktop main](../electron/main.js) local-only restart hooks, renderer `app-loaded`, shell, About | Manual launch, restart, cancel close, icons |
 | Viewport | OrbitControls, Outliner, transform pickers | [Preview](../js/preview/preview.ts), [mesh overlays](../js/outliner/types/mesh.js) | `edge-width`, `pickers`, manual pinch and hover |
 | Rotation and MIDI | Spectra mapping, snapping | [Gizmo dispatch](../js/modeling/transform/transform_modules.ts), [selection modifiers](../js/misc.js), desktop | `angle`, `modifiers`, manual device and LEDs |
 | UV proportions | UV editor | Shared spatial intervals | `uv-resize` |

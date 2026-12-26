@@ -1,5 +1,5 @@
 const { spawnSync } = require('node:child_process')
-const { mkdtempSync, rmSync } = require('node:fs')
+const { mkdtempSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const electron = require('electron')
@@ -11,10 +11,12 @@ if (selected.some((name) => !cases.includes(name))) {
 	process.exit(1)
 }
 
+require('../retention.cjs').cleanup()
 // Start each renderer with clean settings. Remove its profile after Electron exits.
 for (const name of selected.length ? selected : cases) {
 	const profile = mkdtempSync(join(tmpdir(), 'iolobench-smoke-'))
 	try {
+		writeFileSync(join(profile, '.smoke-owner'), String(process.pid))
 		const result = spawnSync(electron, [join(__dirname, 'main.cjs'), name, profile], {
 			stdio: 'inherit',
 			timeout: 30000,

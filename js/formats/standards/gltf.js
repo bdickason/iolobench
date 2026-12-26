@@ -531,41 +531,45 @@ var codec = new Codec('gltf', {
 		let gl_scene = new THREE.Scene();
 		gl_scene.name = 'blockbench_export'
 
-		if (!Modes.edit) {
-			Animator.showDefaultPose();
-		}
-		let animated_textures = Texture.all.filter(tex => tex.frameCount > 1);
-		Texture.all.forEach(tex => tex.currentFrame = 0);
-		TextureAnimator.update(animated_textures);
-	
-		Outliner.root.forEach(node => {
-			if (node instanceof Group && options.armature) {
-				let skinned_mesh = buildSkinnedMeshFromGroup(node, options.scale);
-				gl_scene.children.push(skinned_mesh);
-			} else if (!node.scene_object.no_export) {
-				gl_scene.children.push(node.mesh);
-			}
-		})
 		const remove_later = [];
 		const add_back_later = [];
-		for (let armature of Armature.all) {
-			let skinned_mesh = options.merge_armature
-				? buildSkinnedMeshMerged(armature, options.scale)
-				: buildSkinnedMesh(armature, options.scale);
-			if (armature.parent == Outliner.ROOT) {
-				gl_scene.add(skinned_mesh);
-				remove_later.push([gl_scene, skinned_mesh]);
-			} else {
-				armature.parent.scene_object.add(skinned_mesh);
-				remove_later.push([armature.parent.scene_object, skinned_mesh]);
-			}
-			if (armature.root != Outliner.ROOT) {
-				add_back_later.push([armature.scene_object.parent, armature.scene_object]);
-				armature.scene_object.parent.children.remove(armature.scene_object);
-			}
-		}
-		
+		const animated_textures = Texture.all.filter(tex => tex.frameCount > 1);
+		const frames = animated_textures.map(tex => tex.currentFrame);
+		const view = BarItems.view_mode.value;
+		const time = Timeline.time;
+		let encoded;
 		try {
+			if (!Modes.edit) {
+				Animator.showDefaultPose();
+			}
+			Texture.all.forEach(tex => tex.currentFrame = 0);
+			TextureAnimator.update(animated_textures);
+
+			Outliner.root.forEach(node => {
+				if (node instanceof Group && options.armature) {
+					let skinned_mesh = buildSkinnedMeshFromGroup(node, options.scale);
+					gl_scene.children.push(skinned_mesh);
+				} else if (!node.scene_object.no_export) {
+					gl_scene.children.push(node.mesh);
+				}
+			})
+			for (let armature of Armature.all) {
+				let skinned_mesh = options.merge_armature
+					? buildSkinnedMeshMerged(armature, options.scale)
+					: buildSkinnedMesh(armature, options.scale);
+				if (armature.parent == Outliner.ROOT) {
+					gl_scene.add(skinned_mesh);
+					remove_later.push([gl_scene, skinned_mesh]);
+				} else {
+					armature.parent.scene_object.add(skinned_mesh);
+					remove_later.push([armature.parent.scene_object, skinned_mesh]);
+				}
+				if (armature.root != Outliner.ROOT) {
+					add_back_later.push([armature.scene_object.parent, armature.scene_object]);
+					armature.scene_object.parent.children.remove(armature.scene_object);
+				}
+			}
+
 			if (BarItems.view_mode.value !== 'textured') {
 				BarItems.view_mode.set('textured');
 				BarItems.view_mode.onChange();
@@ -573,7 +577,7 @@ var codec = new Codec('gltf', {
 			if (options.animations !== false) {
 				animations = buildAnimationTracks(options.scale);
 			}
-			let result = await new Promise((resolve, reject) => {
+			encoded = new Promise(resolve => {
 				exporter.parse(gl_scene, resolve, {
 					animations,
 					onlyVisible: false,
@@ -586,25 +590,30 @@ var codec = new Codec('gltf', {
 					exportFaceColors: false,
 				});
 			})
-
+		} finally {
+			// parse snapshots the scene synchronously. Restore it before another
+			// save or tab switch can run while the buffers are being encoded.
 			for (let [parent, object] of remove_later) {
 				parent.children.remove(object);
 			}
 			for (let [parent, object] of add_back_later) {
 				parent.add(object);
 			}
-			if (Modes.animate) Animator.preview(false);
-			
-			scope.dispatchEvent('compile', {model: result, options});
-			if (options.encoding == 'binary') {
-				return result;
-			} else {
-				return JSON.stringify(result);
+			if (options.on_save) {
+				Timeline.time = time;
+				animated_textures.forEach((tex, i) => tex.currentFrame = frames[i]);
+				TextureAnimator.update(animated_textures);
+				if (BarItems.view_mode.value !== view) {
+					BarItems.view_mode.set(view);
+					BarItems.view_mode.onChange();
+				}
 			}
-
-		} catch (err) {
-			throw err;
+			if (Modes.animate) Animator.preview(false);
 		}
+
+		const result = await encoded;
+		scope.dispatchEvent('compile', {model: result, options});
+		return options.encoding == 'binary' ? result : JSON.stringify(result);
 	},
 	async export() {
 		let options = await this.promptExportOptions();

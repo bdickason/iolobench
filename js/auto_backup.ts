@@ -213,6 +213,16 @@ export const AutoBackup = {
 			}
 		});
 	},
+	async removeProjectBackups(ids: string[]) {
+		if (!ids.length || !AutoBackup.db) return;
+		const transaction = AutoBackup.db.transaction('projects', 'readwrite');
+		const store = transaction.objectStore('projects');
+		for (const id of ids) store.delete(id);
+		await new Promise<void>((resolve, reject) => {
+			transaction.oncomplete = () => resolve();
+			transaction.onabort = () => reject(transaction.error);
+		});
+	},
 	async removeAllBackups() {
 		let transaction = AutoBackup.db.transaction('projects', 'readwrite');
 		let store = transaction.objectStore('projects');

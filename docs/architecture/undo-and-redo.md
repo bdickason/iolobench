@@ -16,6 +16,8 @@ Each `ModelProject` has an `UndoSystem`. Its `history` stores entries and `index
 
 Standalone selection changes use `initSelection` and `finishSelection`. They obey the undo-selection setting and are skipped during selection restoration or an edit session. An edit that requests selection can attach before and post selection snapshots to its own entry. A canceled edit can discard the pending snapshot or restore it through `cancelEdit(true)`. [UndoSystem](../../js/undo.js)
 
+When an Edit mode selection snapshot contains a group and no elements, [selection restoration](../../js/undo.js) calls `multiSelect(false)` to preserve **Select Group Only** without adding descendants.
+
 ## Trace undoing a face extrusion
 
 1. Extrusion saves the selected meshes and explicitly asks for selection snapshots. The before and post entries capture the same mesh UUID with different vertex and face maps. The active selection also differs because the newly created cap vertices replace the old selected vertex keys. [Extrude action](../../js/modeling/mesh_editing.js), [Mesh.getUndoCopy](../../js/outliner/types/mesh.js)

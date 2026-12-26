@@ -25,6 +25,6 @@
 	"name": "Blockbench Reference Docs",
 	"defaultCategory": "custom",
 	"tsconfig": "types/tsconfig.json",
-	"favicon": "./favicon.png",
+	"favicon": "./icons/favicon.png",
 	"customCss": "typedoc.css"
 }

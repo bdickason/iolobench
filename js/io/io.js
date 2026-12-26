@@ -1,3 +1,4 @@
+import { trackProjectSave } from './project_save';
 import { Filesystem } from "../file_system";
 import { shell } from "../native_apis";
 import { Extruder } from './extrude_image'
@@ -380,25 +381,27 @@ BARS.defineActions(function() {
 		category: 'file',
 		keybind: new Keybind({key: 's', ctrl: true}),
 		condition: () => Project,
-		click: async function(event) {
+		click: trackProjectSave(async function(project) {
 			let export_codec = Codecs[Project.export_codec] ?? Format?.codec;
 			if (isApp) {
-				await saveTextures()
+				await saveTextures();
+				if (Project !== project) return;
 				if (Format) {
 					if (Project.save_path) {
-						Codecs.project.write(Codecs.project.compile(), Project.save_path);
+						await Codecs.project.write(Codecs.project.compile(), Project.save_path);
+						if (Project !== project) return;
 					}
 					if (Project.export_path && export_codec?.compile) {
 						if (export_codec.id != 'image') {
-							export_codec.write(export_codec.compile(), Project.export_path)
+							await export_codec.write(export_codec.compile(), Project.export_path)
 						}
 
 					} else if (export_codec?.export && !Project.save_path) {
 						if (export_codec.id === 'project' || settings.dialog_save_codec.value == false) {
-							export_codec.export();
+							await export_codec.export();
 
 						} else {
-							await new Promise(resolve => Blockbench.showMessageBox({
+							const { codec, checkboxes } = await new Promise(resolve => Blockbench.showMessageBox({
 								translateKey: 'save_codec_selector',
 								icon: 'save',
 								commands: {
@@ -410,31 +413,32 @@ BARS.defineActions(function() {
 									dont_show_again: {value: false, text: 'dialog.dontshowagain'}
 								},
 								buttons: ['dialog.cancel']
-							}, (codec, checkboxes = {}) => {
-								if (codec == 'both') {
-									Codecs.project.export();
-									export_codec.export();
-	
-								} else if (codec) {
-									Codecs[codec].export();
-								}
-								if (checkboxes.dont_show_again) {
-									settings.dialog_save_codec.set(false);
-								}
-								resolve();
-							}));
+							}, (codec, checkboxes = {}) => resolve({ codec, checkboxes })));
+							if (Project !== project) return;
+							if (codec == 'both') {
+								await Codecs.project.export();
+								if (Project !== project) return;
+								await export_codec.export();
+							} else if (codec) {
+								await Codecs[codec].export();
+							}
+							if (checkboxes.dont_show_again) {
+								settings.dialog_save_codec.set(false);
+							}
 						}
 					} else if (!Project.save_path) {
 						if (Format.edit_mode) {
-							Codecs.project.export();
+							await Codecs.project.export();
 						}
 					}
 				}
+				if (Project !== project) return;
 				if (Format.animation_mode && Format.animation_files && AnimationItem.all.length) {
 					BarItems.save_all_animations.trigger();
 				}
 			} else {
-				await saveTextures()
+				await saveTextures();
+				if (Project !== project) return;
 				if (Format.codec && Format.codec.export) {
 					Format.codec.export()
 				}
@@ -468,7 +472,7 @@ BARS.defineActions(function() {
 				}*/
 			}
 			Blockbench.dispatchEvent('quick_save_model', {});
-		}
+		})
 	})
 	if (!isApp) {
 		new Action('export_asset_archive', {

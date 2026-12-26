@@ -9,7 +9,7 @@ Run from the checkout with dependencies installed. Use one command at a time bec
 | Working changes, including staged and untracked files | `npm run check` |
 | All local checks, web then Electron, all smoke cases | `npm run check:full` |
 | Documentation links, anchors, commands and case names | `npm run check:docs` or `npm run check -- docs` with whitespace |
-| Focused renderer checks | `npm run check -- animation`, `npm run check -- transform`, `npm run check -- keyboard` or `npm run check -- forms` |
+| Focused renderer checks | `npm run check -- animation`, `npm run check -- transform`, `npm run check -- keyboard` `npm run check -- forms` or `npm run check -- desktop` |
 | Types only | `./node_modules/.bin/tsc --noEmit --pretty false` |
 | Manual UI | `npm run dev` (Electron) or `npm run serve` (web) |
 
@@ -19,6 +19,14 @@ The [check runner](scripts/check-iolobench.cjs) includes whitespace and document
 
 For direct runs use `npm run build-electron` after source changes or a web build, then `npm run smoke:iolobench` or `npm run smoke:iolobench -- angle edge-width`. The check runner rebuilds automatically.
 
-Copy a [case](scripts/smoke/cadence.cjs), register its basename in the relevant [scope](scripts/smoke/cases.cjs), and add it to the owning source router. The [runner](scripts/smoke/run.cjs) creates and removes a fresh temporary profile per case. The [test main process](scripts/smoke/main.cjs) loads a hidden window, blocks HTTP(S) and skips installed startup and menus. Cases and [helpers](scripts/smoke/helpers.cjs) execute in the renderer as serialized functions without module closures. Throw on failure. Use only trusted code because tests have Node access outside the sandbox.
+Copy a [case](scripts/smoke/cadence.cjs), register its basename in the relevant [scope](scripts/smoke/cases.cjs), and add it to the owning source router. The [runner](scripts/smoke/run.cjs) creates and removes a fresh temporary profile per case. The [test main process](scripts/smoke/main.cjs) loads a hidden window, blocks HTTP(S) and skips installed startup and menus. The `unsaved-work` case drives native Quit and window close from the test main process. Other cases and [helpers](scripts/smoke/helpers.cjs) execute in the renderer as serialized functions without module closures. Throw on failure. Use only trusted code because tests have Node access outside the sandbox.
 
 `npm run generate-docs` cleans and regenerates `docs/reference/`. Keep hand-written walkthroughs in `docs/architecture/`.
+
+## Temporary output
+
+Use `node scripts/retention.cjs` to preview fork-owned scratch cleanup and add `--apply` to
+run it. The fork check runner and smoke tests keep two failure logs, preserve .pin folders,
+and reclaim marked profiles after 24 hours when their owner has exited and no profile lock
+remains. Smoke tests remove profiles on completion. Reuse existing bundle outputs.
+Run `node scripts/retention.test.cjs` to verify retention.

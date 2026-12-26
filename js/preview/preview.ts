@@ -425,7 +425,7 @@ export class Preview {
 				
 				var {BrowserWindow} = electron;
 				new BrowserWindow({
-					icon:'icon.ico',
+					icon: 'build/icon.ico',
 					backgroundColor: '#ffffff',
 					title: 'Blockbench GPU Information',
 					webPreferences: {

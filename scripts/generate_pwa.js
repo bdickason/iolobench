@@ -5,8 +5,10 @@ workbox.generateSW({
 	globDirectory: './',
 	globPatterns: [
 		'./index.html',
-		'./favicon.png',
-		'./icon_maskable.png',
+		'./icons/favicon.png',
+		'./icons/icon_full.png',
+		'./build/icon.png',
+		'./icons/icon_maskable.png',
 
 		'./dist/bundle.js',
 		'./lib/*',

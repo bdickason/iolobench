@@ -632,14 +632,31 @@ constructor ( object, preview ) {
 			state = STATE.DOLLY;
 		}
 
-		if ( state !== STATE.NONE ) {
+		if (state !== STATE.NONE) startMouseMovement();
+	}
 
-			document.addEventListener( 'mousemove', onMouseMove, false );
-			document.addEventListener( 'mouseup', onMouseUp, false );
-			scope.dispatchEvent( startEvent );
+	function startMouseMovement() {
+		document.addEventListener('mousemove', onMouseMove);
+		document.addEventListener('mouseup', onMouseUp);
+		scope.dispatchEvent(startEvent);
+	}
 
-		}
+	let spacePanning = false;
+	this.startSpacePan = function() {
+		if (!scope.isEnabled() || !scope.enablePan || state !== STATE.NONE || PointerTarget.active || scope.preview.selection.sr_move_f) return;
+		PointerTarget.requestTarget(PointerTarget.types.navigate);
+		scope.hasMoved = false;
+		panStart.set(mouse_pos.x, mouse_pos.y);
+		state = STATE.PAN;
+		spacePanning = true;
+		window.addEventListener('keyup', releaseSpace, true);
+		window.addEventListener('pointerdown', onMouseUp, true);
+		Blockbench.on('unselect_mode', onMouseUp);
+		startMouseMovement();
+	}
 
+	function releaseSpace(event) {
+		if (event.which === 32) onMouseUp(event);
 	}
 
 	function onMouseMove( event ) {
@@ -668,7 +685,12 @@ constructor ( object, preview ) {
 
 	function onMouseUp( event ) {
 
-		if ( scope.isEnabled() === false ) return;
+		if (spacePanning) {
+			spacePanning = false;
+			window.removeEventListener('keyup', releaseSpace, true);
+			window.removeEventListener('pointerdown', onMouseUp, true);
+			Blockbench.removeListener('unselect_mode', onMouseUp);
+		} else if (!scope.isEnabled()) return;
 
 		PointerTarget.endTarget(PointerTarget.types.navigate);
 

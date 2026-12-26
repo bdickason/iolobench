@@ -6,7 +6,7 @@ import { MultiFileRuleset } from "../multi_file_editing";
 import { currentwindow, ipcRenderer, shell } from "../native_apis";
 import { ReferenceImage, ReferenceImageMode } from "../preview/reference_images";
 import { Property } from "../util/property";
-import { silentReject, wait } from "../util/util";
+import { silentReject } from "../util/util";
 import { editUVSizeDialog } from "../uv/uv_size";
 import { ModelFormat } from "./format";
 
@@ -37,6 +37,7 @@ export class ModelProject {
 	 * The path under which a project file is saved, if available
 	 */
 	save_path: string
+	export_gltf_on_save: boolean
 	/**
 	 * The path under which an exported file is saved, if available
 	 */
@@ -100,6 +101,7 @@ export class ModelProject {
 	private _texture_height: number
 	private _name: string
 	private _saved: boolean
+	editVersion = 0;
 
 	export_options: any
 	mirror_modeling_enabled: any
@@ -230,6 +232,7 @@ export class ModelProject {
 	}
 	set saved(saved: boolean) {
 		this._saved = saved;
+		if (!saved) this.editVersion++;
 
 		// Dispatch an event to allow other scripts to react to the change
 		Blockbench.dispatchEvent('saved_state_changed', { 
@@ -509,13 +512,14 @@ export class ModelProject {
 					width: 472,
 				}, async (answer) => {
 					if (answer === 0) {
-						if (Project.save_path || Project.export_path) {
-							(BarItems.save_project as Action).trigger();
-						} else {
-							await (BarItems.export_over as Action).click();
+						const project = Project;
+						const action = project.save_path || project.export_path ? BarItems.save_project : BarItems.export_over;
+						try {
+							await (action as Action).click();
+							resolve(project.saved);
+						} catch {
+							resolve(false);
 						}
-						await new Promise(resolve => setTimeout(resolve, 4));
-						resolve(Project.saved);
 					} else if (answer == 1) {
 						resolve(true);
 					} else if (answer == 2) {
@@ -642,6 +646,9 @@ new Property(ModelProject, 'boolean', 'front_gui_light', {
 new Property(ModelProject, 'vector', 'visible_box', {
 	exposed: false,
 	default: [1, 1, 0]
+});
+new Property(ModelProject, 'boolean', 'export_gltf_on_save', {
+	exposed: false,
 });
 new Property(ModelProject, 'string', 'variable_placeholders', {
 	exposed: false,
@@ -803,15 +810,11 @@ export function showUnsavedWorkDialog(projects = ModelProject.all) {
 		let ul = Interface.createElement('ul', {class: 'list unsaved_models_list'});
 		let dialog: Dialog;
 
-		async function saveProject(project) {
-			project.select();
-			if (Project.save_path) {
-				(BarItems.save_project as Action).trigger();
-			} else if (Project.export_path)  {
-				await (BarItems.export_over as Action).click();
-			} else {
-				await (BarItems.export_over as Action).click();
-			}
+		async function saveProject(project: ModelProject) {
+			if (!project.select()) return false;
+			const action = project.save_path ? BarItems.save_project : BarItems.export_over;
+			await (action as Action).click();
+			return project.saved;
 		}
 
 		projects.forEach(project => {
@@ -825,11 +828,11 @@ export function showUnsavedWorkDialog(projects = ModelProject.all) {
 				project.select();
 			})
 			li.lastChild.addEventListener('click', async (event) => {
-				await saveProject(project);
-				if (Project.saved) {
+				event.stopPropagation();
+				if (await saveProject(project).catch(error => console.error(error))) {
 					li.remove();
 					if (ul.childElementCount == 0) {
-						wait(200);
+						dialog.hide();
 						resolve(true);
 					}
 				}
@@ -850,8 +853,7 @@ export function showUnsavedWorkDialog(projects = ModelProject.all) {
 					(async function() {
 						for (let project of projects.slice()) {
 							if (project.saved) continue;
-							await saveProject(project);
-							if (!project.saved) return reject();
+							if (!await saveProject(project)) return reject();
 						}
 						resolve(true);
 					})().catch(reject);

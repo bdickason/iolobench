@@ -764,6 +764,19 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 		return;
 	}
 
+	// In Edit, plain Space belongs to viewport navigation instead of Swap Tools.
+	if (Modes.edit && e.which === 32 && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+		if (input_focus || Dialog.open || open_menu || open_interface || ActionControl.open) return;
+		e.preventDefault();
+		if (!e.repeat) {
+			let canvas = document.elementFromPoint(mouse_pos.x, mouse_pos.y);
+			if (canvas?.preview && Preview.all.includes(canvas.preview)) {
+				canvas.preview.controls.startSpacePan();
+			}
+		}
+		return;
+	}
+
 	//Hardcoded Keys
 	if (isSwapToolsHoldKey(e.which) && Toolbox.selected.alt_tool && !Toolbox.original && !open_interface) {
 		//Alt Tool
@@ -782,6 +795,7 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 			KnifeToolContext.current.cancel();
 		} else if (Keybinds.extra.confirm.keybind.isTriggered(e)) {
 			KnifeToolContext.current.apply();
+			used = true;
 		}
 	}
 	//Keybinds
@@ -889,6 +903,12 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 			TextureLayer.selected.resolveLimbo(false);
 			used = true;
 		}
+	} else if (
+		e.key == 'Enter' && !e.repeat && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey &&
+		!used && !e.defaultPrevented && !input_focus && !ActionControl.open && !open_interface &&
+		Project && Prop.active_panel == 'outliner' && (Group.first_selected || Outliner.selected.length)
+	) {
+		used = SharedActions.runSpecific('rename', 'outliner', e);
 	}
 	if (ActionControl.open) {
 		used = ActionControl.handleKeys(e) || used

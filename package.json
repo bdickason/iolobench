@@ -61,11 +61,8 @@
 			"electron/",
 			"index.html",
 			"package.json",
-			"favicon.png",
-			"icon_full.png",
-			"icon.icns",
-			"icon.ico",
-			"icon.png"
+			"icons/favicon.png",
+			"icons/icon_full.png"
 		],
 		"dmg": {
 			"artifactName": "${productName}_${arch}_${version}.${ext}",

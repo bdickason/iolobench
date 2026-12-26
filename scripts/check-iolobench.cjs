@@ -30,6 +30,7 @@ function run(label, command, args) {
 		const log = join(mkdtempSync(join(tmpdir(), 'iolobench-check-')), 'output.log')
 		const output = [result.stdout, result.stderr, result.error, result.signal].filter(Boolean).join('\n').trim()
 		writeFileSync(log, output)
+		require('./retention.cjs').cleanup()
 		console.error('FAIL', label, log)
 		console.error(output.split('\n').slice(-24).join('\n').slice(-4000))
 		process.exit(1)
@@ -46,6 +47,7 @@ if (requested.some(name => !valid.includes(name))) {
 const scopes = new Set(requested.length ? requested : changes().map(scope))
 run('whitespace', 'git', ['diff', '--no-ext-diff', '--no-textconv', '--check', 'HEAD'])
 run('docs', process.execPath, ['scripts/check-docs.cjs'])
+if (scopes.has('full') || scopes.has('desktop')) run('desktop lifecycle', process.execPath, ['--test', 'scripts/mac_lifecycle.test.mjs'])
 scopes.delete('docs')
 if (scopes.size) {
 	const full = scopes.has('full')

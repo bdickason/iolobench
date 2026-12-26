@@ -1,5 +1,7 @@
 # iolobench
 
+The [MIDI Fighter Spectra reference](docs/midi-fighter.md) covers pad positions, menu and dialog states, LEDs and MIDI notes for reuse across apps.
+
 Start with the matching router and relevant walkthrough section. Search source for the named symbol. See [validation](IOLOBENCH_DEVELOPMENT.md), [fork behavior and reconciliation](docs/fork.md) and [local macOS app](docs/macos.md).
 
 | Area | Source routers | Architecture walkthrough |

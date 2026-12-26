@@ -1,8 +1,9 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+import { digest, finishInstall } from './mac_install.mjs';
 
 const require = createRequire(import.meta.url);
 const electron = require('electron');
@@ -36,17 +37,41 @@ function installMacBundle() {
 	const bin = path.join(homedir(), '.local/bin');
 	const appPath = path.join(applications, 'iolobench.app');
 	const cliPath = path.join(bin, 'iolobench');
-	for (const destination of [appPath, cliPath]) {
-		if (existsSync(destination)) throw new Error(`Move the existing ${destination} before installing.`);
-	}
+	const source = path.join(import.meta.dirname, 'iolobench');
 	mkdirSync(applications, { recursive: true });
 	mkdirSync(bin, { recursive: true });
+	// Hold the kernel lock until the installer process exits, including cleanup.
+	const lock = openSync(path.join(applications, '.iolobench-install.lock'), 'a', 0o600);
+	execFileSync('/usr/bin/lockf', ['-s', '-t', '0', '3'], { stdio: ['ignore', 'ignore', 'inherit', lock] });
 	tempDirectory = mkdtempSync(path.join(applications, '.iolobench-'));
 	const bundle = path.join(tempDirectory, 'iolobench.app');
 	const contents = prepareMacBundle(bundle);
 	const plist = path.join(contents, 'Info.plist');
 	// The installed launcher and terminal development app have independent profiles and identities.
 	execFileSync('/usr/bin/plutil', ['-replace', 'CFBundleIdentifier', '-string', 'local.iolobench', plist]);
+	const type = 'local.iolobench.bbmodel';
+	const icon = 'iolobench-project.icns';
+	copyFileSync(path.join(repo, 'build', 'bbmodel.icns'), path.join(contents, 'Resources', icon));
+	for (const [key, declaration] of Object.entries({
+		CFBundleDocumentTypes: [{
+			CFBundleTypeName: 'iolobench Project',
+			CFBundleTypeRole: 'Editor',
+			CFBundleTypeIconFile: icon,
+			LSItemContentTypes: [type],
+		}],
+		UTExportedTypeDeclarations: [{
+			UTTypeIdentifier: type,
+			UTTypeDescription: 'iolobench Project',
+			UTTypeConformsTo: ['public.data', 'public.content'],
+			UTTypeIconFile: icon,
+			UTTypeTagSpecification: {
+				'public.filename-extension': ['bbmodel'],
+				'public.mime-type': 'model/vnd.blockbench.bbmodel',
+			},
+		}],
+	})) {
+		execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(declaration), plist]);
+	}
 	const entry = path.join(contents, 'Resources', 'app');
 	mkdirSync(entry);
 	writeFileSync(path.join(entry, 'package.json'), JSON.stringify({
@@ -54,13 +79,19 @@ function installMacBundle() {
 		main: 'main.mjs',
 		repo,
 		node: process.execPath,
+		cliHash: digest(source),
 	}));
 	copyFileSync(path.join(import.meta.dirname, 'mac_dev_entry.mjs'), path.join(entry, 'main.mjs'));
+	copyFileSync(path.join(import.meta.dirname, 'mac_lifecycle.mjs'), path.join(entry, 'mac_lifecycle.mjs'));
 	signMacBundle(bundle);
-	execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', bundle]);
-	copyFileSync(path.join(import.meta.dirname, 'iolobench'), cliPath, constants.COPYFILE_EXCL);
-	renameSync(bundle, appPath);
+	finishInstall(source, cliPath, bundle, appPath, repo);
 	console.log(`Installed ${appPath} and ${cliPath}`);
+	const register = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
+	try {
+		execFileSync(register, ['-f', appPath]);
+	} catch (error) {
+		console.warn('Installed, but macOS could not refresh file associations:', error.message);
+	}
 }
 
 function cleanup() {

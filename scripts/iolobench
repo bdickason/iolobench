@@ -1,8 +1,37 @@
 #!/bin/sh
+set -eu
+bundle="$HOME/Applications/iolobench.app"
+logs="$HOME/Library/Logs/iolobench"
 
 case "${1-}:$#" in
-  start:1) exec /usr/bin/open "$HOME/Applications/iolobench.app" ;;
-  restart:1) exec /usr/bin/open -n "$HOME/Applications/iolobench.app" --args --iolobench-restart ;;
-  logs:1) exec /usr/bin/open "$HOME/Library/Logs/iolobench" ;;
+  start:1) exec /usr/bin/open "$bundle" ;;
+  restart:1) ;;
+  logs:1) exec /usr/bin/open "$logs" ;;
   *) printf 'Usage: iolobench start | restart | logs\n' >&2; exit 2 ;;
 esac
+
+# Only the instance handling this request (or its replacement) can acknowledge it.
+mkdir -p "$logs"
+reply=$(mktemp "$logs/restart.XXXXXXXX")
+trap 'rm -f "$reply"' EXIT
+/usr/bin/open -n "$bundle" --args --iolobench-restart "--iolobench-request=${reply##*/}"
+reported=false
+attempt=0
+while [ "$attempt" -lt 600 ]; do
+  while read -r phase pid; do
+    case "$phase" in
+      prompt)
+        if ! "$reported"; then
+          echo 'iolobench is waiting for a save decision.' >&2
+          reported=true
+        fi ;;
+      cancelled) echo 'Restart cancelled. Check the open editor.' >&2; exit 1 ;;
+      failed) echo "Startup failed. Check $logs/main.log" >&2; exit 1 ;;
+      ready) echo "iolobench ready ($pid)."; exit 0 ;;
+    esac
+  done < "$reply"
+  sleep 0.1
+  attempt=$((attempt + 1))
+done
+echo "Restart still pending or unconfirmed. Check the editor and $logs/main.log" >&2
+exit 1

@@ -8,7 +8,13 @@
 
 ## From viewport pick to selection
 
+Clicking a [group](../../js/outliner/types/group.js) in the Outliner selects its descendants, including on repeated clicks. In Edit mode, right-click the group and choose **Select Group Only** to work on its pivot or rotation without selecting geometry. Clicking the row restores descendant selection. Viewport group picks retain their repeat-pick toggle. [Duplicate](../../js/outliner/outliner.js) selects the copied subtree using `multiSelect()`.
+
 `Preview.raycast` tests visible, eligible scene objects and mode-specific point and outline helpers. It resolves triangle hits to model face keys, point hits to vertex keys and line hits to endpoint pairs. `Preview.click` respects gizmo hover, current tool conditions, selection modifiers and object, face, cluster, edge or vertex mode. For example, a single vertex pick replaces the component vertex list and clears edge and face lists. A face pick can populate both face and vertex lists so geometry tools can consume the selected positions. [Preview](../../js/preview/preview.ts), [Triangle-to-face mapping](../../js/util/util.js)
+
+With the Outliner active in Edit or Paint, plain Enter runs the Outliner rename handler when no other control needs the key. Enter confirms an inline rename and Escape cancels it. Double-click and F2 still work. [Keyboard dispatch](../../js/interface/keyboard.js)
+
+In Edit, hold Space over a viewport and move the mouse to pan without clicking. [Keyboard dispatch](../../js/interface/keyboard.js) routes plain Space to `OrbitControls.startSpacePan` on the canvas under the pointer. It uses the same camera movement as right-drag. Paint and Display retain Swap Tools.
 
 Holding [MIDI Fighter pad 16](../../js/interface/midi_fighter.ts) toggles individual picks and starts area selection on left-drag in Edit mode. With default bindings, dragging replaces the selection and Shift extends it. [OrbitControls](../../js/preview/OrbitControls.js) skips navigation while the preview owns a selection rectangle. The Outliner and UV editor use [Pressing.isMultiSelect](../../js/misc.js) to combine the pad with Cmd/Ctrl and the touch override. The same pad state continues to control fine snapping during transforms.
 

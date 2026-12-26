@@ -1,3 +1,4 @@
+import { exportGltfOnSave, trackProjectSave } from '../io/project_save';
 import { invertMolang } from '../util/molang';
 import LZUTF8 from '../lib/lzutf8'
 import { fs } from '../native_apis';
@@ -148,6 +149,12 @@ var codec = new Codec('project', {
 				this.write(content, path);
 			} : null,
 		}, path => this.afterDownload(path))
+	},
+	afterSave(path) {
+		Codec.prototype.afterSave.call(this, path);
+		if (isApp && !this.context && Project.export_gltf_on_save && /\.bbmodel$/i.test(path)) {
+			exportGltfOnSave(path.replace(/\.bbmodel$/i, '.gltf'));
+		}
 	},
 	async exportCollection(collection) {
 		this.context = collection;
@@ -875,14 +882,15 @@ BARS.defineActions(function() {
 		category: 'file',
 		keybind: new Keybind({key: 's', ctrl: true, alt: true}),
 		condition: () => Project,
-		click: function () {
-			saveTextures(true)
+		click: trackProjectSave(async function(project) {
+			await saveTextures(true);
+			if (Project !== project) return;
 			if (isApp && Project.save_path) {
-				codec.write(codec.compile(), Project.save_path);
+				await codec.write(codec.compile(), Project.save_path);
 			} else {
-				codec.export()
+				await codec.export()
 			}
-		}
+		})
 	})
 
 	new Action('save_project_incremental', {

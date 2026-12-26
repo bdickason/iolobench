@@ -17,6 +17,7 @@ let orig_win;
 let load_project_data;
 const localApp = app.commandLine.hasSwitch('iolobench-local-app');
 let restartWindow;
+const pendingPrompts = new Set();
 
 function focusWindow(win) {
 	if (win.isMinimized()) win.restore();
@@ -25,20 +26,36 @@ function focusWindow(win) {
 }
 
 function restartLocalApp() {
-	if (restartWindow) return;
+	if (restartWindow) {
+		if (pendingPrompts.has(restartWindow.webContents)) app.emit('iolobench-restart-status', 'prompt');
+		return;
+	}
 	restartWindow = all_wins[0];
 	if (restartWindow) {
+		console.log('Restart requested, closing window', restartWindow.id);
 		focusWindow(restartWindow);
+		if (pendingPrompts.has(restartWindow.webContents)) app.emit('iolobench-restart-status', 'prompt');
 		restartWindow.close();
 	}
 }
 
 if (localApp) {
+	app.on('iolobench-restart', restartLocalApp);
 	app.on('will-quit', () => {
-		if (restartWindow) app.relaunch({ args: [] });
+		// Older installed entries do not forward CLI acknowledgments.
+		if (restartWindow && !app.emit('iolobench-relaunch')) app.relaunch({ args: [] });
+	});
+	ipcMain.on('window-close-prompt', event => {
+		pendingPrompts.add(event.sender);
+		if (restartWindow?.webContents === event.sender) app.emit('iolobench-restart-status', 'prompt');
 	});
 	ipcMain.on('window-close-canceled', event => {
-		if (restartWindow?.webContents === event.sender) restartWindow = undefined;
+		pendingPrompts.delete(event.sender);
+		if (restartWindow?.webContents === event.sender) {
+			app.emit('iolobench-restart-status', 'cancelled');
+			console.log('Restart canceled');
+			restartWindow = undefined;
+		}
 	});
 	app.on('activate', () => {
 		if (all_wins.length) focusWindow(all_wins[0]);
@@ -94,7 +111,7 @@ function createWindow(second_instance, options = {}) {
 	}
 	let native_frame = LaunchSettings.get('native_window_frame') === true;
 	let win_options = {
-		icon: path.join(__dirname, '..', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+		icon: path.join(__dirname, '..', 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
 		show: false,
 		backgroundColor: '#21252b',
 		frame: native_frame,
@@ -121,6 +138,8 @@ function createWindow(second_instance, options = {}) {
 
 	remote.enable(win.webContents)
 	if (localApp) {
+		const contents = win.webContents;
+		contents.once('destroyed', () => pendingPrompts.delete(contents));
 		win.webContents.on('console-message', ({ level, message, lineNumber, sourceId }) => {
 			console.log(`[renderer:${level}] ${message} (${sourceId}:${lineNumber})`);
 		});
@@ -233,7 +252,10 @@ app.commandLine.appendSwitch('enable-accelerated-video')
 
 app.on('second-instance', function (event, argv, cwd, data) {
 	if (localApp) {
-		if (data?.restart) restartLocalApp();
+		if (data?.restart) {
+			// Older installed launchers deliver directly until reinstalled.
+			if (!app.commandLine.hasSwitch('iolobench-queued-restarts')) restartLocalApp();
+		}
 		else if (all_wins.length) focusWindow(all_wins[0]);
 		return;
 	}
@@ -247,6 +269,8 @@ app.on('second-instance', function (event, argv, cwd, data) {
 	}
 })
 app.on('open-file', function (event, path) {
+	if (localApp && event.defaultPrevented) return; // Queued by the installed launcher during startup.
+	if (localApp) event.preventDefault();
 	process.argv[process.argv.length-1 || 1] = path;
 	let win = all_wins.find(win => !win.isDestroyed());
 	if (win) {
@@ -323,7 +347,7 @@ app.on('ready', () => {
 	const dev_mode = localApp || !app.isPackaged;
 
 	if (dev_mode && app.dock) {
-		app.dock.setIcon(path.join(__dirname, '../icon_full.png'));
+		app.dock.setIcon(path.join(__dirname, '../icons/icon_full.png'));
 	}
 	createWindow();
 
