@@ -711,6 +711,9 @@ export class Texture {
 		// Update the source, only used when source is secure + base64 
 		if (!dataUrl) dataUrl = this.source;
 		this.source = dataUrl;
+		// Undo can replace a pending canvas export before its image has loaded.
+		// The replacement must be drawn back onto the canvas.
+		delete this.img.update_from_canvas;
 		this.img.src = dataUrl;
 		this.updateMaterial();
 		return this;
@@ -1873,11 +1876,13 @@ export class Texture {
 		let layer = this.layers_enabled && this.getActiveLayer();
 		return layer ? layer : this;
 	}
-	syncToOtherProject() {
-		if (!this.sync_to_project) return this;
+	getSyncTarget() {
+		if (!this.sync_to_project) return;
 		let project = ModelProject.all.find(p => p.uuid == this.sync_to_project);
-		if (!project) return this;
-		let other_texture = project.textures.find(tex => tex.uuid == this.uuid && tex != this);
+		return project?.textures.find(tex => tex.uuid == this.uuid && tex != this);
+	}
+	syncToOtherProject() {
+		let other_texture = this.getSyncTarget();
 		if (!other_texture) return this;
 
 		let copy = this.getUndoCopy(true);

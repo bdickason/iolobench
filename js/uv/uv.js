@@ -1,4 +1,8 @@
 import { editUVSizeDialog } from "./uv_size";
+import {
+	singleUVQuad, fitUVToGeometry, meshUVSelection, dragMeshFaces, resizeMeshUV,
+	hasMeshUVSelection, dragMeshTurn, startMeshTurn, finishMeshTurn, turnMeshUV
+} from "./mesh_uv";
 import { PointerTarget } from "../interface/pointer_target";
 import { dragHelper } from "../util/drag_helper";
 
@@ -1883,6 +1887,7 @@ export const UVEditor = {
 		},
 		'uv_maximize',
 		'uv_auto',
+		'fit_uv_to_geometry',
 		'uv_rel_auto',
 		'uv_project_from_view',
 		'move_uv_to_cursor',
@@ -2220,6 +2225,12 @@ BARS.defineActions(function() {
 			Undo.finishEdit('Auto UV')
 		}
 	})
+	new Action('fit_uv_to_geometry', {
+		icon: 'shape_line',
+		category: 'uv',
+		condition: () => !!singleUVQuad(),
+		click: fitUVToGeometry
+	})
 	new Action('uv_project_from_view', {
 		icon: 'view_in_ar',
 		category: 'uv',
@@ -2347,7 +2358,8 @@ BARS.defineActions(function() {
 	new Action('uv_rotate_left', {
 		icon: 'rotate_left',
 		category: 'uv',
-		condition: () => Modes.edit && Mesh.selected.length,
+		condition: hasMeshUVSelection,
+		description: tl('action.uv_rotate_left.desc') + ' · ' + tl('uv_editor.uv_only'),
 		keybind: new Keybind({}, {
 			all_faces: 'shift'
 		}),
@@ -2355,15 +2367,14 @@ BARS.defineActions(function() {
 			all_faces: {name: 'action.uv_maximize.all_faces'}
 		},
 		click: function (event) {
-			Undo.initEdit({elements: Mesh.selected, uv_only: true})
-			UVEditor.rotate(-90);
-			Undo.finishEdit('Rotate UV left');
+			turnMeshUV(-90);
 		}
 	})
 	new Action('uv_rotate_right', {
 		icon: 'rotate_right',
 		category: 'uv',
-		condition: () => Modes.edit && Mesh.selected.length,
+		condition: hasMeshUVSelection,
+		description: tl('action.uv_rotate_right.desc') + ' · ' + tl('uv_editor.uv_only'),
 		keybind: new Keybind({}, {
 			all_faces: 'shift'
 		}),
@@ -2371,9 +2382,7 @@ BARS.defineActions(function() {
 			all_faces: {name: 'action.uv_maximize.all_faces'}
 		},
 		click: function (event) {
-			Undo.initEdit({elements: Mesh.selected, uv_only: true})
-			UVEditor.rotate(90);
-			Undo.finishEdit('Rotate UV right');
+			turnMeshUV(90);
 		}
 	})
 	new Action('uv_transparent', {
@@ -2744,10 +2753,26 @@ BARS.defineActions(function() {
 			UVEditor.vue.uv_overlay = value;
 		}
 	})
-	new Toggle('move_texture_with_uv', {
+	// Keep the cube toggle independent of the remembered mesh drag preference.
+	let mesh_mode = false;
+	let cube_value = false;
+	let mesh_preference = 'bar_item_value.move_mesh_artwork';
+	let move_texture = new Toggle('move_texture_with_uv', {
 		icon: 'fas.fa-link',
 		category: 'uv',
-		condition: {modes: ['edit']}
+		condition: {modes: ['edit']},
+		onChange(value) {
+			if (mesh_mode) localStorage.setItem(mesh_preference, String(value));
+			else cube_value = value;
+		}
+	})
+	Blockbench.on('update_selection', () => {
+		let elements = UVEditor.getMappableElements();
+		let meshes = elements.length > 0 && elements.every(el => el instanceof Mesh);
+		if (meshes == mesh_mode) return;
+		mesh_mode = meshes;
+		move_texture.value = meshes ? localStorage.getItem(mesh_preference) != 'false' : cube_value;
+		move_texture.updateEnabledState();
 	})
 })
 
@@ -2811,6 +2836,10 @@ Interface.definePanels(function() {
 				pixel_grid: settings.painting_grid.value,
 				uv_overlay: BarItems.paint_mode_uv_overlay.value,
 				texture: 0,
+				mesh_handles: [
+					[-1, -1, 'nw'], [0, -1, 'n'], [1, -1, 'ne'], [1, 0, 'e'],
+					[1, 1, 'se'], [0, 1, 's'], [-1, 1, 'sw'], [-1, 0, 'w'],
+				],
 				layer: null,
 				mouse_coords: {x: -1, y: -1, active: false, line_preview: false},
 				touches_count: 0,
@@ -3636,14 +3665,7 @@ Interface.definePanels(function() {
 					let faces_selected_before = UVEditor.getSelectedFaces(element).slice();
 					if (element && face_key) this.selectFace(element, face_key, event, true);
 					let elements = UVEditor.getMappableElements();
-					Undo.initEdit({
-						elements,
-						uv_only: true,
-					});
-					let total_diff = [0, 0];
-					let do_move_uv = !!(BarItems.move_texture_with_uv.value && this.texture);
-
-					UVEditor.getMappableElements().forEach(el => {
+					elements.forEach(el => {
 						if (el instanceof Mesh) {
 							let vertices = el.getSelectedVertices(true);
 							if (vertices.length) vertices.empty();
@@ -3651,6 +3673,41 @@ Interface.definePanels(function() {
 							if (edges.length) edges.empty();
 						}
 					})
+
+					let onClick = () => {
+						// Select UV island
+						if (face_key && Mesh.selected[0]) {
+							let selected_faces = UVEditor.getSelectedFaces(element, true);
+							let selected_before = selected_faces.slice();
+							UVEditor.selectMeshUVIsland(face_key);
+							if (
+								(selected_faces.includes(faces_selected_before[0]) && faces_selected_before[0] !== face_key) ||
+								(event.shiftKey || Pressing.overrides.shift || Pressing.isMultiSelect(event))
+							) {
+								selected_faces.replace(selected_before);
+							} else {
+								return;
+							}
+						}
+						// Unselect previously selected face when ctrl+clicking
+						if (face_key && Pressing.isMultiSelect(event) && faces_selected_before.includes(face_key)) {
+							let selected_faces = UVEditor.getSelectedFaces(element, true);
+							selected_faces.remove(face_key);
+							UVEditor.vue.$forceUpdate();
+						}
+					};
+					let selection = meshUVSelection();
+					if (selection) return dragMeshFaces(event, selection, onClick);
+					if (elements.some(el => el instanceof Mesh) && BarItems.move_texture_with_uv.value && !event.altKey && !Pressing.overrides.alt) {
+						return Blockbench.showQuickMessage('uv_editor.artwork_unsupported');
+					}
+
+					Undo.initEdit({
+						elements,
+						uv_only: true,
+					});
+					let total_diff = [0, 0];
+					let do_move_uv = !!(BarItems.move_texture_with_uv.value && this.texture && !Mesh.selected.length);
 
 					let overlay_canvas;
 					let started = false;
@@ -3680,40 +3737,22 @@ Interface.definePanels(function() {
 										tex_ctx.save();
 										tex_ctx.beginPath();
 										UVEditor.getMappableElements().forEach(el => {
-											if (el instanceof Mesh) {
-												for (var fkey in el.faces) {
-													var face = el.faces[fkey];
-													if (!UVEditor.getSelectedFaces(el).includes(fkey)) continue;
-													if (face.vertices.length <= 2 || face.getTexture() !== this.texture) continue;
-													
-													let matrix = face.getOccupationMatrix(true, [0, 0]);
-													for (let x in matrix) {
-														for (let y in matrix[x]) {
-															if (!matrix[x][y]) continue;
-															x = parseInt(x); y = parseInt(y);
-															ctx.rect(x, y, 1, 1);
-															tex_ctx.rect(x, y, 1, 1);
-														}
-													}
-												}
-											} else {
-												let factor_x = this.texture.width  / UVEditor.getUVWidth();
-												let factor_y = this.texture.height / UVEditor.getUVHeight();
-												for (var fkey in el.faces) {
-													var face = el.faces[fkey];
-													if (!UVEditor.getSelectedFaces(el).includes(fkey) && !el.box_uv) continue;
-													if (face.getTexture() !== this.texture) continue;
-													
-													let rect = face.getBoundingRect();
-													let canvasRect = [
-														Math.floor(rect.ax * factor_x),
-														Math.floor(rect.ay * factor_y),
-														Math.ceil(rect.bx * factor_x) - Math.floor(rect.ax * factor_x),
-														Math.ceil(rect.by * factor_y) - Math.floor(rect.ay * factor_y),
-													]
-													ctx.rect(...canvasRect);
-													tex_ctx.rect(...canvasRect);
-												}
+											let factor_x = this.texture.width  / UVEditor.getUVWidth();
+											let factor_y = this.texture.height / UVEditor.getUVHeight();
+											for (var fkey in el.faces) {
+												var face = el.faces[fkey];
+												if (!UVEditor.getSelectedFaces(el).includes(fkey) && !el.box_uv) continue;
+												if (face.getTexture() !== this.texture) continue;
+
+												let rect = face.getBoundingRect();
+												let canvasRect = [
+													Math.floor(rect.ax * factor_x),
+													Math.floor(rect.ay * factor_y),
+													Math.ceil(rect.bx * factor_x) - Math.floor(rect.ax * factor_x),
+													Math.ceil(rect.by * factor_y) - Math.floor(rect.ay * factor_y),
+												]
+												ctx.rect(...canvasRect);
+												tex_ctx.rect(...canvasRect);
 											}
 										})
 										ctx.clip();
@@ -3817,29 +3856,15 @@ Interface.definePanels(function() {
 							if (do_move_uv) {
 								if (overlay_canvas) overlay_canvas.remove();
 							}
-							// Select UV island
-							if (face_key && Mesh.selected[0]) {
-								let selected_faces = UVEditor.getSelectedFaces(element, true);
-								let selected_before = selected_faces.slice();
-								UVEditor.selectMeshUVIsland(face_key);
-								if (
-									(selected_faces.includes(faces_selected_before[0]) && faces_selected_before[0] !== face_key) ||
-									(event.shiftKey || Pressing.overrides.shift || Pressing.isMultiSelect(event))
-								) {
-									selected_faces.replace(selected_before);
-								} else {
-									return;
-								}
-							}
-							// Unselect previously selected face when ctrl+clicking
-							if (face_key && Pressing.isMultiSelect(event) && faces_selected_before.includes(face_key)) {
-								let selected_faces = UVEditor.getSelectedFaces(element, true);
-								selected_faces.remove(face_key);
-								UVEditor.vue.$forceUpdate();
-							}
+							onClick();
 						}
 					})
 				},
+				resizeMeshUV,
+				dragMeshTurn,
+				startMeshTurn,
+				finishMeshTurn,
+				turnMeshUV,
 				resizeFace(face_key, event, x_side, y_side) {
 					if (event.which == 2 || event.which == 3) return;
 					event.stopPropagation();
@@ -4319,22 +4344,13 @@ Interface.definePanels(function() {
 						}
 						return true;
 
-					} else if (this.mappable_elements[0] instanceof Mesh) {
-						if (this.mappable_elements[0].getSelectedFaces().length == 0) return false;
-						let bounding_box = this.getSelectedUVBoundingBox(false);
-						if (bounding_box[0] == bounding_box[2] && bounding_box[1] == bounding_box[3]) {
-							return false;
-						}
-						return true;
+					} else if (element instanceof Mesh) {
+						let box = meshUVSelection()?.bounds;
+						return box && box[0] < box[2] && box[1] < box[3];
 					}
 				},
 				isRotatingAvailable() {
-					/*if (this.mappable_elements[0] instanceof Cube) {
-						return UVEditor.isFaceUV();
-					}*/
-					if (this.mappable_elements[0] instanceof Mesh) {
-						return this.mappable_elements[0].getSelectedFaces().length > 0;
-					}
+					return hasMeshUVSelection();
 				},
 				getSelectedUVBoundingBox(all_faces) {
 					if (!Project) return [0, 0, 0, 0];
@@ -4834,14 +4850,24 @@ Interface.definePanels(function() {
 					})
 				},
 				getUVSelectionFrameStyle() {
-					let box = this.getSelectedUVBoundingBox();
+					let mesh = this.mappable_elements[0] instanceof Mesh;
+					let box = mesh ? meshUVSelection()?.bounds : this.getSelectedUVBoundingBox();
 					if (!box) return {};
-					return {
+					let style = {
 						left: this.toPixels(box[0], 0),
 						top: this.toPixels(box[1], 0),
 						width: this.toPixels(box[2] - box[0], 0),
 						height: this.toPixels(box[3] - box[1], 0),
 					};
+					// A face along the top of the sheet can hide the outside handle.
+					if (mesh && this.$refs.viewport) {
+						let top = this.getFrameMargin()[1] - this.$refs.viewport.scrollTop;
+						let scale = this.inner_height / UVEditor.getUVHeight();
+						if (top + box[1] * scale < 50 && top + box[3] * scale < this.height - 50) {
+							style['--turn-top'] = 'calc(100% + 28px)';
+						}
+					}
+					return style;
 				},
 				focusOnSelection(event) {
 					UVEditor.focusOnSelection(event);
@@ -5193,15 +5219,25 @@ Interface.definePanels(function() {
 
 							</template>
 
-							<div id="uv_selection_frame" v-if="mode == 'uv' && isScalingAvailable()" :style="getUVSelectionFrameStyle()">
+							<div id="uv_selection_frame" v-if="mode == 'uv' && isScalingAvailable()" :style="getUVSelectionFrameStyle()"
+								:class="{mesh_selection: mappable_elements[0].type == 'mesh'}">
+								<template v-if="mappable_elements[0].type == 'mesh'">
+									<div class="uv_resize_handle" v-for="handle in mesh_handles" :key="handle[2]"
+										:style="{left: (50 + handle[0]*50) + '%', top: (50 + handle[1]*50) + '%',
+											marginLeft: (handle[0]*16 - 8) + 'px', marginTop: (handle[1]*16 - 8) + 'px', cursor: handle[2] + '-resize'}"
+										:title="tl('uv_editor.mesh_resize')"
+										@mousedown.prevent.stop="resizeMeshUV($event, handle[0], handle[1])"
+										@touchstart.prevent.stop="resizeMeshUV($event, handle[0], handle[1])"
+									></div>
+								</template>
 								<div id="uv_rotate_handle" v-if="isRotatingAvailable()"
-									@mousedown.stop="rotateFace($event)" @touchstart.prevent.stop="rotateFace($event)"
-									:title="tl('uv_editor.rotate_uv')"
+									@mousedown.prevent.stop="dragMeshTurn($event)" @touchstart.prevent.stop="dragMeshTurn($event)"
+									:title="tl('uv_editor.mesh_rotate')"
 								>
 									<i class="material-icons">rotate_right</i>
 								</div>
 								
-								<div id="uv_scale_handle" v-if="isScalingAvailable()"
+								<div id="uv_scale_handle" v-if="mappable_elements[0].type != 'mesh'"
 									@mousedown.stop="scaleFaces($event)" @touchstart.prevent.stop="scaleFaces($event)"
 									:title="tl('uv_editor.scale_uv')"
 								>
@@ -5311,7 +5347,16 @@ Interface.definePanels(function() {
 					</div>
 
 					<div :class="{joined_uv_bar: width >= 720}" ref="uv_toolbars">
-						<div v-show="mode == 'uv'" class="bar uv_editor_sliders" ref="slider_bar" style="margin-left: 2px;"></div>
+						<div v-show="mode == 'uv'" class="bar uv_editor_sliders" :class="{mesh_sliders: isRotatingAvailable()}" ref="slider_bar" style="margin-left: 2px;">
+							<label v-show="mode == 'uv' && isRotatingAvailable()" class="uv_mesh_angle" :title="tl('uv_editor.mesh_angle')">
+								<input type="number" class="tab_target" step="any" placeholder="0" :aria-label="tl('uv_editor.mesh_angle')"
+									@input="startMeshTurn($event)"
+									@blur="finishMeshTurn($event, true)"
+									@keydown.enter.stop.prevent="finishMeshTurn($event, true)"
+									@keydown.esc.stop.prevent="finishMeshTurn($event, false)"
+								>°
+							</label>
+						</div>
 						<div v-show="mode == 'uv'" class="toolbar_wrapper uv_editor" toolbar="uv_editor"></div>
 					</div>
 				</div>

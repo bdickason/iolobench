@@ -23,4 +23,31 @@ module.exports = async function ({ createProject, check }) {
 		check(hover(1) === 'X', tool + ' end handle')
 		check(!hover(0.5), tool + ' shaft intercepts selection ' + Transformer.hoverAxis)
 	}
+
+	BarItems.rotate_tool.select()
+	updateSelection()
+	main_preview.render()
+	Transformer.update()
+	Transformer.updateMatrixWorld(true)
+	const rotate = Transformer.children.find(child => child instanceof THREE.TransformGizmoRotate)
+	const bounds = Transformer.canvas.getBoundingClientRect()
+	function hoverPoint(object, point) {
+		const p = object.localToWorld(point).project(Transformer.camera)
+		Transformer.dispatchPointerHover({
+			clientX: bounds.left + (1 + p.x) * bounds.width / 2,
+			clientY: bounds.top + (1 - p.y) * bounds.height / 2,
+			preventDefault() {}
+		})
+		return Transformer.hoverAxis
+	}
+	for (const axis of ['X', 'Y', 'Z']) {
+		const [[arc], [grip]] = rotate.handleGizmos[axis]
+		grip.geometry.computeBoundingBox()
+		const center = grip.geometry.boundingBox.getCenter(new THREE.Vector3())
+		check(hoverPoint(grip, center) === axis, axis + ' grip picked ' + Transformer.hoverAxis)
+		for (const index of [6, 26]) {
+			const point = new THREE.Vector3().fromBufferAttribute(arc.geometry.attributes.position, index)
+			check(!hoverPoint(arc, point), axis + ' thin arc picked ' + Transformer.hoverAxis)
+		}
+	}
 }

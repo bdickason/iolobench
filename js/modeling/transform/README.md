@@ -2,7 +2,7 @@
 
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
-| Hit targets | [transform_gizmo.js](transform_gizmo.js) → `handleGizmos`, `pickerGizmos`, `onPointerHover` | `pickers` |
+| Hit targets | [transform_gizmo.js](transform_gizmo.js) → `handleGizmos`, `pickerGizmos`, `gripPicker`, `onPointerHover` | `pickers`, `angle` |
 | Rotation | [transform_modules.ts](transform_modules.ts) → `TransformerModule.snapRotation`, `getGizmoRotationInterval` | `angle`, `modifiers` |
 | Edit dispatch | [edit_transform.js](edit_transform.js), [transform.js](../transform.js) → `getSpatialInterval`, `getRotationInterval`, `moveElementsInSpace` | `modifiers`, `angle` |
 

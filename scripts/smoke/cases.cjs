@@ -2,7 +2,7 @@
 module.exports = {
 	desktop: ['unsaved-work', 'gltf-save'],
 	animation: ['opacity', 'opacity-blend', 'cadence', 'restart-animation', 'motion-trails', 'timeline'],
-	transform: ['angle', 'edge-width', 'group-selection', 'modifiers', 'pickers', 'uv-resize'],
+	transform: ['angle', 'edge-width', 'group-selection', 'modifiers', 'pickers', 'uv-resize', 'uv-mesh'],
 	forms: ['forms'],
 	keyboard: ['space-pan', 'delete', 'rename', 'restart-animation'],
 }

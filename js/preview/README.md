@@ -13,5 +13,5 @@ Scene nodes and buffers are derived from active project data and element control
 ## Viewport and Outliner
 
 - `OrbitControls.js` handles camera zoom per viewport canvas. Trackpad pinch uses Control-modified pixel wheel events or Safari gesture events. `Pressing.ctrl` tracks the keyboard modifier for ordinary Control+wheel shortcuts.
-- `transform_gizmo.js` draws axis lines through `handleGizmos` and raycasts against separate `pickerGizmos` for hover and drag starts. Move, Resize, and Stretch keep their axis pickers around the end handles so the visible shafts pass clicks through to the model.
+- `transform_gizmo.js` draws axis lines through `handleGizmos` and raycasts against separate `pickerGizmos` for hover and drag starts. Move, Resize, and Stretch keep their axis pickers around the end handles so the visible shafts pass clicks through to the model. Rotate uses only the thick X, Y and Z grips for axis drags.
 - Outliner row hover reuses each descendant's `mesh.outline` geometry with a separate material. `Canvas.withoutGizmos` hides the hover lines during clean captures.

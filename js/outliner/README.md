@@ -4,6 +4,7 @@
 |---|---|---|
 | Tree and selection | [outliner.js](outliner.js) → `NodePreviewController`, [OutlinerNode](abstract/outliner_node.ts), [OutlinerElement](abstract/outliner_element.ts), [Group](types/group.js) → `select`, `multiSelect`, group context menu | `group-selection`, `modifiers` |
 | Geometry | [Mesh](types/mesh.js) → `MeshFace`, `updateSelectedEdges`, [Cube](types/cube.js) → `CubeFace`, [Face](abstract/face.ts) → `getTexture` | `edge-width` |
+| UV artwork coverage | [MeshFace.getOccupationMatrix](types/mesh.js) → artwork option for [mesh drags](../uv/mesh_uv.js) | `uv-mesh` |
 | Opacity and copies | [Element panel](element_panel.ts), [Outliner](outliner.js) → `duplicate` | `opacity` |
 
 `Outliner.elements` and `Outliner.selected` expose active project lists. Mesh component selection lives in `Project.mesh_selection`. Three.js nodes are derived preview objects. In [mesh.js](types/mesh.js), `updateSelectedEdges` draws the wide selection overlay separately from the pickable outline. Keep face keys, vertex keys, UV corners, picking order and preview buffers in sync across topology changes. See [geometry](../../docs/architecture/geometry.md), [selection](../../docs/architecture/selection-and-transforms.md) and [UV coordinates](../../docs/architecture/uv-and-textures.md).

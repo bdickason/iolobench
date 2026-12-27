@@ -77,7 +77,7 @@ export class MeshFace extends Face {
 		})
 		return getRectangle(min_x, min_y, max_x, max_y);
 	}
-	getOccupationMatrix(texture_space = false, start_offset = [0, 0], matrix = {}) {
+	getOccupationMatrix(texture_space = false, start_offset = [0, 0], matrix = {}, artwork = false) {
 		let face = this;
 		let rect = this.getBoundingRect();
 		let texture = texture_space && this.getTexture();
@@ -99,12 +99,21 @@ export class MeshFace extends Face {
 			if (cosine_sign > 0) return 1;
 			if (cosine_sign < 0) return -1;
 		}
-		function pointInsidePolygon(x, y) {
+		// Artwork follows the two triangles actually drawn by the mesh preview,
+		// even if the quad's UVs fold across the diagonal.
+		let triangles = artwork && sorted_vertices.length == 4 && [
+			sorted_vertices.slice(0, 3), [sorted_vertices[0], sorted_vertices[2], sorted_vertices[3]]
+		];
+		function pointInsidePolygon(x, y, polygon) {
+			if (!polygon && triangles) {
+				return pointInsidePolygon(x, y, triangles[0]) || pointInsidePolygon(x, y, triangles[1]);
+			}
+			polygon ??= sorted_vertices;
 			let previous_side;
 			let i = 0;
-			for (let vkey of sorted_vertices) {
+			for (let vkey of polygon) {
 				let a = face.uv[vkey];
-				let b = face.uv[sorted_vertices[i+1]] || face.uv[sorted_vertices[0]];
+				let b = face.uv[polygon[i+1]] || face.uv[polygon[0]];
 				if (factor_x !== 1 || factor_y !== 1) {
 					a = a ? [a[0] * factor_x, a[1] * factor_y] : [0, 0];
 					b = b ? [b[0] * factor_x, b[1] * factor_y] : [0, 0];
@@ -131,7 +140,9 @@ export class MeshFace extends Face {
 							|| pointInsidePolygon(x+0.999999, y+0.999999));
 				if (!inside) {
 					let i = 0;
-					let px_rect = [[x, y], [x+0.999999, y+0.999999]]
+					// For artwork, an edge touching just a corner has zero pixel coverage.
+					let inset = artwork ? 0.000001 : 0;
+					let px_rect = [[x + inset, y + inset], [x+0.999999, y+0.999999]]
 					for (let vkey of sorted_vertices) {
 						if (!face.uv[vkey]) continue;
 						let uv_a = [

@@ -580,11 +580,14 @@ import { TransformerModule } from "./transform_modules";
 
 			};
 
+			// Match each picker to the thick grip, leaving the thin arc click-through.
+			const gripPicker = ([grip, position, rotation, scale]) => [
+				new THREE.Mesh(grip.geometry, pickerMaterial), position, rotation, scale
+			];
 			this.pickerGizmos = {
-
-				X: [[ new THREE.Mesh( new THREE.TorusGeometry( 1, 0.12, 4, 12, Math.PI ), pickerMaterial ), [ 0, 0, 0 ], [ 0, - Math.PI / 2, - Math.PI / 2 ] ]],
-				Y: [[ new THREE.Mesh( new THREE.TorusGeometry( 1, 0.12, 4, 12, Math.PI ), pickerMaterial ), [ 0, 0, 0 ], [ Math.PI / 2, 0, 0 ] ]],
-				Z: [[ new THREE.Mesh( new THREE.TorusGeometry( 1, 0.12, 4, 12, Math.PI ), pickerMaterial ), [ 0, 0, 0 ], [ 0, 0, - Math.PI / 2 ] ]],
+				X: [gripPicker(this.handleGizmos.X[1])],
+				Y: [gripPicker(this.handleGizmos.Y[1])],
+				Z: [gripPicker(this.handleGizmos.Z[1])],
 				E: [[ new THREE.Mesh( new THREE.TorusGeometry( 1.2, 0.12, 2, 24 ), pickerMaterial ) ]],
 
 			};
