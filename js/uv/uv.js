@@ -1,3 +1,5 @@
+import {generateUVLayout, canGenerateUVLayout} from "./mesh_layout";
+import {displayArtwork, setupArtworkUndo} from "./mesh_artwork";
 import { editUVSizeDialog } from "./uv_size";
 import {
 	singleUVQuad, fitUVToGeometry, meshUVSelection, dragMeshFaces, resizeMeshUV,
@@ -368,12 +370,14 @@ export const UVEditor = {
 			let height = (max_y-min_y) / UVEditor.getUVHeight();
 			let target_zoom = 1/Math.max(width, height);
 			if (UVEditor.isUVClamped()) {
-				target_zoom = Math.clamp(UVEditor.zoom, target_zoom_factor * 0.618, Math.max(1, target_zoom_factor * 0.84));
+				target_zoom = Math.clamp(UVEditor.zoom, target_zoom * 0.618, Math.max(1, target_zoom * 0.84));
 			}
 			UVEditor.setZoom(target_zoom);
 			await new Promise(Vue.nextTick);
 		}
 
+		this.vue.extendMeshWorkspace();
+		await new Promise(Vue.nextTick);
 		let pixel_size = UVEditor.inner_width / UVEditor.vue.uv_resolution[0];
 		let focus = [min_x+max_x, min_y+max_y].map(v => v * 0.5 * pixel_size);
 		let {viewport} = UVEditor.vue.$refs;
@@ -753,6 +757,7 @@ export const UVEditor = {
 			UVEditor.getUVWidth(),
 			UVEditor.getUVHeight()
 		);
+		this.vue.extendMeshWorkspace();
 		this.updateUVNavigator();
 		this.vue.$forceUpdate();
 		return this;
@@ -969,8 +974,8 @@ export const UVEditor = {
 	saveViewportOffset() {
 		let uv_viewport = this.vue.$refs.viewport;
 		if (!uv_viewport || !Project || Blockbench.hasFlag('switching_project') || !uv_viewport.clientWidth || !uv_viewport.scrollLeft) return;
-		Project.uv_viewport.offset[0] = (uv_viewport.scrollLeft - this.width/2) / this.vue.inner_width;
-		Project.uv_viewport.offset[1] = (uv_viewport.scrollTop - this.height/2) / this.vue.inner_height;
+		Project.uv_viewport.offset[0] = (uv_viewport.scrollLeft - this.width/2 - this.vue.workspace_padding[0]) / this.vue.inner_width;
+		Project.uv_viewport.offset[1] = (uv_viewport.scrollTop - this.height/2 - this.vue.workspace_padding[1]) / this.vue.inner_height;
 	},
 	loadViewportOffset() {
 		let uv_viewport = this.vue.$refs.viewport;
@@ -979,8 +984,8 @@ export const UVEditor = {
 		let project = Project;
 		Vue.nextTick(() => {
 			if (!Project || project != Project) return;
-			uv_viewport.scrollLeft = Project.uv_viewport.offset[0] * this.vue.inner_width + this.width/2;
-			uv_viewport.scrollTop = Project.uv_viewport.offset[1] * this.vue.inner_height + this.height/2;
+			uv_viewport.scrollLeft = Project.uv_viewport.offset[0] * this.vue.inner_width + this.width/2 + this.vue.workspace_padding[0];
+			uv_viewport.scrollTop = Project.uv_viewport.offset[1] * this.vue.inner_height + this.height/2 + this.vue.workspace_padding[1];
 		})
 	},
 	beforeMoving() {
@@ -1020,15 +1025,15 @@ export const UVEditor = {
 		let uv_viewport = vue.$refs.viewport;
 		if (!uv_viewport || !Project || Blockbench.hasFlag('switching_project') || !uv_viewport.clientWidth) return;
 		let offset = [
-			(uv_viewport.scrollLeft - vue.width/2) / vue.inner_width,
-			(uv_viewport.scrollTop - vue.height/2) / vue.inner_height
+			(uv_viewport.scrollLeft - vue.getFrameMargin()[0]) / vue.inner_width,
+			(uv_viewport.scrollTop - vue.getFrameMargin()[1]) / vue.inner_height
 		];
 		let {zoom, uv_resolution} = vue;
 		let view_box = [
 			offset[0] * uv_resolution[0],
 			offset[1] * uv_resolution[1],
 			(offset[0] + vue.width/vue.inner_width) * uv_resolution[0],
-			(offset[1] + vue.width/vue.inner_width) * uv_resolution[1],
+			(offset[1] + vue.height/vue.inner_height) * uv_resolution[1],
 		];
 
 		let [x1_1, y1_1, x2_1, y2_1] = box;
@@ -1676,10 +1681,6 @@ export const UVEditor = {
 					let b = (face.uv[vkey][0] * sin + face.uv[vkey][1] * cos);
 					face.uv[vkey][0] = a + center[0];
 					face.uv[vkey][1] = b + center[1];
-					if (UVEditor.isUVClamped()) {
-						face.uv[vkey][0] = Math.clamp(face.uv[vkey][0], 0, UVEditor.getUVWidth());
-						face.uv[vkey][1] = Math.clamp(face.uv[vkey][1], 0, UVEditor.getUVHeight());
-					}
 				})
 			})
 			Mesh.preview_controller.updateUV(mesh);
@@ -1886,7 +1887,7 @@ export const UVEditor = {
 			}
 		},
 		'uv_maximize',
-		'uv_auto',
+		'generate_uv_layout',
 		'fit_uv_to_geometry',
 		'uv_rel_auto',
 		'uv_project_from_view',
@@ -2097,6 +2098,7 @@ SharedActions.add('invert_selection', {
 })
 
 BARS.defineActions(function() {
+	setupArtworkUndo();
 
 	new BarSlider('uv_rotation', {
 		category: 'uv',
@@ -2224,6 +2226,12 @@ BARS.defineActions(function() {
 			UVEditor.forSelection('setAutoSize', event)
 			Undo.finishEdit('Auto UV')
 		}
+	})
+	new Action('generate_uv_layout', {
+		icon: 'dashboard',
+		category: 'uv',
+		condition: canGenerateUVLayout,
+		click: generateUVLayout
 	})
 	new Action('fit_uv_to_geometry', {
 		icon: 'shape_line',
@@ -2359,7 +2367,7 @@ BARS.defineActions(function() {
 		icon: 'rotate_left',
 		category: 'uv',
 		condition: hasMeshUVSelection,
-		description: tl('action.uv_rotate_left.desc') + ' · ' + tl('uv_editor.uv_only'),
+		description: tl('action.uv_rotate_left.desc'),
 		keybind: new Keybind({}, {
 			all_faces: 'shift'
 		}),
@@ -2367,14 +2375,14 @@ BARS.defineActions(function() {
 			all_faces: {name: 'action.uv_maximize.all_faces'}
 		},
 		click: function (event) {
-			turnMeshUV(-90);
+			turnMeshUV(-90, event);
 		}
 	})
 	new Action('uv_rotate_right', {
 		icon: 'rotate_right',
 		category: 'uv',
 		condition: hasMeshUVSelection,
-		description: tl('action.uv_rotate_right.desc') + ' · ' + tl('uv_editor.uv_only'),
+		description: tl('action.uv_rotate_right.desc'),
 		keybind: new Keybind({}, {
 			all_faces: 'shift'
 		}),
@@ -2382,7 +2390,7 @@ BARS.defineActions(function() {
 			all_faces: {name: 'action.uv_maximize.all_faces'}
 		},
 		click: function (event) {
-			turnMeshUV(90);
+			turnMeshUV(90, event);
 		}
 	})
 	new Action('uv_transparent', {
@@ -2659,10 +2667,6 @@ BARS.defineActions(function() {
 							if ((!selected_vertices.length || selected_vertices.includes(vkey)) && face.uv[vkey]) {
 								face.uv[vkey][0] = Math.round(face.uv[vkey][0] / res_x) * res_x;
 								face.uv[vkey][1] = Math.round(face.uv[vkey][1] / res_y) * res_y;
-                                if (UVEditor.isUVClamped()) {
-                                    face.uv[vkey][0] = Math.clamp(face.uv[vkey][0], 0, UVEditor.getUVWidth());
-                                    face.uv[vkey][1] = Math.clamp(face.uv[vkey][1], 0, UVEditor.getUVHeight());
-                                }
 							}
 						})
 					} else if (face instanceof CubeFace) {
@@ -2799,7 +2803,7 @@ Interface.definePanels(function() {
 					'move_texture_with_uv',
 					'uv_apply_all',
 					'uv_maximize',
-					'uv_auto',
+					'generate_uv_layout',
 					'uv_project_from_view',
 					'uv_transparent',
 					'uv_mirror_x',
@@ -2836,6 +2840,9 @@ Interface.definePanels(function() {
 				pixel_grid: settings.painting_grid.value,
 				uv_overlay: BarItems.paint_mode_uv_overlay.value,
 				texture: 0,
+				workspace_padding: [0, 0],
+				has_off_sheet: false,
+				artwork_overlaps: new Set(),
 				mesh_handles: [
 					[-1, -1, 'nw'], [0, -1, 'n'], [1, -1, 'ne'], [1, 0, 'e'],
 					[1, 1, 'se'], [0, 1, 's'], [-1, 1, 'sw'], [-1, 0, 'w'],
@@ -3020,8 +3027,8 @@ Interface.definePanels(function() {
 				},
 				centerView() {
 					if (this.$refs.viewport) {
-						this.$refs.viewport.scrollLeft = this.width/2;
-						this.$refs.viewport.scrollTop = this.height/2;
+						this.$refs.viewport.scrollLeft = this.width/2 + this.workspace_padding[0];
+						this.$refs.viewport.scrollTop = this.height/2 + this.workspace_padding[1];
 						UVEditor.updateUVNavigator();
 					}
 					this.centered_view = true;
@@ -3080,6 +3087,7 @@ Interface.definePanels(function() {
 					this.updateTextureCanvas();
 				},
 				updateTextureCanvas() {
+					Vue.nextTick(() => displayArtwork(this));
 					if (!this.texture) return;
 					this.texture.canvas.style.objectPosition = `0 ${-this.texture.currentFrame * this.inner_height}px`;
 					this.texture.canvas.style.objectFit = this.texture.frameCount > 1 ? 'cover' : 'fill';
@@ -3160,6 +3168,7 @@ Interface.definePanels(function() {
 								this.centerView();
 							}
 
+							this.extendMeshWorkspace();
 							this.updateTextureCanvas();
 							UVEditor.updateUVNavigator();
 							
@@ -3195,7 +3204,7 @@ Interface.definePanels(function() {
 						}
 						let {viewport} = this.$refs;
 						let margin = this.getFrameMargin();
-						let margin_center = [this.width/2, this.height/2];
+						let margin_center = [this.width/2 + this.workspace_padding[0], this.height/2 + this.workspace_padding[1]];
 						let original = [
 							viewport.scrollLeft - 5,
 							viewport.scrollTop - 5
@@ -3264,7 +3273,7 @@ Interface.definePanels(function() {
 						// Drag (Mouse and pen only)
 						let {viewport} = this.$refs;
 						let margin = this.getFrameMargin();
-						let margin_center = [this.width/2, this.height/2];
+						let margin_center = [this.width/2 + this.workspace_padding[0], this.height/2 + this.workspace_padding[1]];
 						let original = [
 							viewport.scrollLeft - 5,
 							viewport.scrollTop - 5
@@ -3310,7 +3319,7 @@ Interface.definePanels(function() {
 
 					} else if (
 						this.mode == 'uv' &&
-						(event.target.id == 'uv_frame' || (!UVEditor.isUVClamped() && event.target.id == 'uv_viewport')) &&
+						(event.target.id == 'uv_frame' || (event.target.id == 'uv_viewport' && (Mesh.selected.length || !UVEditor.isUVClamped()))) &&
 						(
 							(event.which === 1 && event.pointerType !== 'touch') ||
 							event.pointerType === 'pen'
@@ -4216,21 +4225,6 @@ Interface.definePanels(function() {
 					this.drag({
 						event,
 						onDrag: (x, y, event) => {
-							if (UVEditor.isUVClamped()) {
-								elements.forEach(element => {
-									let vertices = element.getSelectedVertices();
-									UVEditor.getSelectedFaces(element).forEach(key => {
-										let face = element.faces[key];
-										if (!face) return;
-										face.vertices.forEach(vertex_key => {
-											if (vertices.includes(vertex_key)) {
-												x = Math.clamp(x, -face.uv[vertex_key][0], UVEditor.getUVWidth() - face.uv[vertex_key][0]);
-												y = Math.clamp(y, -face.uv[vertex_key][1], UVEditor.getUVHeight() - face.uv[vertex_key][1]);
-											}
-										})
-									})
-								})
-							}
 							elements.forEach(element => {
 								let vertices = element.getSelectedVertices().slice();
 								UVEditor.getSelectedFaces(element).forEach(key => {
@@ -4315,7 +4309,7 @@ Interface.definePanels(function() {
 				},
 				getMeshFaceWidth(face, axis) {
 					let min = Infinity;
-					let max = 0;
+					let max = -Infinity;
 					face.vertices.forEach(key => {
 						let UV = face.uv[key];
 						min = Math.min(min, UV[axis]);
@@ -4427,12 +4421,29 @@ Interface.definePanels(function() {
 						return {display: 'none'};
 					}
 				},
+				// Negative overflow cannot be reached by browser scrolling. Grow the
+				// gutter as needed, compensating scroll to keep the sheet stationary.
+				extendMeshWorkspace() {
+					let {viewport} = this.$refs;
+					if (!viewport || !Project || this.mode != 'uv' || !Mesh.selected.length) return;
+					let box = this.getSelectedUVBoundingBox(true);
+					let previous = this.workspace_padding;
+					let padding = [this.inner_width / UVEditor.getUVWidth(), this.inner_height / UVEditor.getUVHeight()]
+						.map((scale, i) => Math.max(previous[i], Math.ceil(scale * Math.max(-box[i], box[i+2] - this.uv_resolution[i]))));
+					if (padding.equals(previous) || !padding.every(Number.isFinite)) return;
+					this.workspace_padding = padding;
+					Vue.nextTick(() => {
+						viewport.scrollLeft += padding[0] - previous[0];
+						viewport.scrollTop += padding[1] - previous[1];
+						UVEditor.updateUVNavigator();
+					});
+				},
 				getFrameMargin(style) {
 					let gap_x = Math.max((this.width - this.inner_width) / 2, 0);
 					let gap_y = Math.max((this.height - this.inner_height) / 2, 0);
 					let margin = [
-						Math.floor(gap_x + this.width/2),
-						Math.floor(gap_y + this.height/2),
+						Math.floor(gap_x + this.width/2) + this.workspace_padding[0],
+						Math.floor(gap_y + this.height/2) + this.workspace_padding[1],
 					];
 					return style ? `${margin[1]}px ${margin[0]}px` : margin;
 				},
@@ -5124,6 +5135,7 @@ Interface.definePanels(function() {
 						:style="{width: (width+8) + 'px', height: (height+8) + 'px', overflowX: (zoom > 1) ? 'scroll' : 'hidden', overflowY: (inner_height > height) ? 'scroll' : 'hidden'}"
 					>
 
+						<span class="uv_temporary_notice" v-if="mode == 'uv' && has_off_sheet">{{ tl('uv_editor.temporary_artwork') }}</span>
 						<div id="uv_background" :style="{
 							padding: (getFrameMargin()[1]) + 'px ' + (getFrameMargin()[0]) + 'px',
 							width: (inner_width + 8 + getFrameMargin()[0]*2)+'px',
@@ -5135,6 +5147,10 @@ Interface.definePanels(function() {
 							:class="{overlay_mode: uv_overlay && mode == 'paint'}"
 							:style="{width: inner_width + 'px', height: inner_height + 'px', margin: getFrameMargin(true), '--inner-width': inner_width + 'px', '--inner-height': inner_height + 'px'}"
 						>
+							<div ref="off_sheet" v-show="mode == 'uv'" class="uv_off_sheet"></div>
+							<svg v-if="artwork_overlaps.size" class="uv_artwork_overlaps" :viewBox="'0 0 ' + uv_resolution.join(' ')">
+								<polygon v-for="face in Array.from(artwork_overlaps)" :points="face.getSortedVertices().map(key => face.uv[key].join(',')).join(' ')" />
+							</svg>
 							<template v-for="element in getDisplayedUVElements()">
 
 								<template v-if="element.getTypeBehavior('cube_faces') && !element.box_uv">

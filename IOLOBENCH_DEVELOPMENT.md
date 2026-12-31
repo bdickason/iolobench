@@ -8,12 +8,15 @@ Run from the checkout with dependencies installed. Use one command at a time bec
 |---|---|
 | Working changes, including staged and untracked files | `npm run check` |
 | All local checks, web then Electron, all smoke cases | `npm run check:full` |
+| UV and transform checks, including the Kelethin ramp | `npm run check:uv` |
 | Documentation links, anchors, commands and case names | `npm run check:docs` or `npm run check -- docs` with whitespace |
 | Focused renderer checks | `npm run check -- animation`, `npm run check -- transform`, `npm run check -- keyboard` `npm run check -- forms` or `npm run check -- desktop` |
 | Types only | `./node_modules/.bin/tsc --noEmit --pretty false` |
 | Manual UI | `npm run dev` (Electron) or `npm run serve` (web) |
 
 The [check runner](scripts/check-iolobench.cjs) includes whitespace and documentation checks. Explicit scopes replace file selection. Unknown source changes run the full suite. Failure output includes a temporary log path. For desktop lifecycle, hardware, and gestures outside the smoke cases, use the [manual checks](docs/fork.md#reconciliation-map) and [macOS guide](docs/macos.md).
+
+For repeat approvals, run `npm run check:uv` or `npm run check:full` as a standalone command, separate from file edits and other shell commands. The UV command uses the full transform scope, including whitespace, docs, types, the Electron build and disposable renderer tests.
 
 ## Renderer tests
 

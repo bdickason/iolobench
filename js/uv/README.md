@@ -3,8 +3,11 @@
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
 | Face selection | [uv.js](uv.js) → `UVEditor.getMappableElements`, `getSelectedFaces`, `loadData` | `uv-resize` |
+| Generate UV Layout | [mesh_layout.js](mesh_layout.js) → `canGenerateUVLayout`, `generateUVLayout`, [island rules](mesh_islands.js) | `uv-layout` |
 | Fit UV to Geometry | [mesh_uv.js](mesh_uv.js) → `singleUVQuad`, `fitUVToGeometry` | `uv-mesh` |
-| Mesh face dragging | [mesh_uv.js](mesh_uv.js) → `dragMeshFaces`, `prepareArtwork`, `dragMeshUV` | `uv-mesh` |
+| Mesh face dragging | [mesh_uv.js](mesh_uv.js) → `dragMeshFaces`, `dragMeshUV` | `uv-mesh` |
+| Mesh artwork and session history | [mesh_artwork.js](mesh_artwork.js) → `prepareArtwork`, `displayArtwork`, `setupArtworkUndo` | `uv-mesh` |
+| Off-sheet navigation | [uv.js](uv.js) → `extendMeshWorkspace`, `getFrameMargin` | `uv-mesh` |
 | Mesh resize handles | [mesh_uv.js](mesh_uv.js) → `resizeMeshUV` | `uv-mesh` |
 | Mesh rotation | [mesh_uv.js](mesh_uv.js) → `meshTurn`, `dragMeshTurn`, `startMeshTurn`, `turnMeshUV` | `uv-mesh` |
 | Panel gestures | [uv.js](uv.js) → `drag`, `resizeFace`, `scaleFaces`, `dragVertices` | `uv-resize` |

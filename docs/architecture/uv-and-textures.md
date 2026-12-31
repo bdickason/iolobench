@@ -20,6 +20,12 @@ A mesh corner at logical UV `[4, 8]` on a 16 × 16 logical domain maps to render
 
 `MeshFace.getUVIsland` derives membership from geometry adjacency and UV continuity alone. It compares both endpoints' UV pairs within a tolerance of 0.2 UV units. The painter calls it with a depth cap of 48 and can filter the result by selected faces. Texture template generation grows its own face groups and reads seam markers. A `divide` seam stops growth across an edge, while `join` bypasses the regular angle checks. [MeshFace](../../js/outliner/types/mesh.js), [Painter](../../js/texturing/painter.js), [Texture generator](../../js/texturing/texture_generator.js)
 
+## Generating a mesh layout
+
+**Generate UV Layout** replaces **Auto UV** in the default UV toolbar and menu. **Auto UV** remains available through action search and toolbar customization. [generateUVLayout](../../js/uv/mesh_layout.js) takes explicit face selections or whole meshes in object mode. It unfolds neighboring faces around shared edges using the [Texture Template seam and angle rules](../../js/uv/mesh_islands.js). It splits overlapping projections and keeps different textures separate. An isolated parallelogram within 10° of square corners becomes a rectangle with the original edge lengths.
+
+Packing uses one scale in frame pixels per model unit across all affected sheets. Untextured faces use the project dimensions. The packer reserves unselected mesh and cube UVs, including hidden elements, and tries quarter turns and smaller scales to fit padded island bounds. It can leave irregular gaps unused. If no layout fits, it leaves every sheet unchanged. A successful run updates ordinary face UVs and the preview in one UV-only edit, independent of the artwork movement toggle.
+
 ## Fitting an isolated mesh quad
 
 **UV → Fit UV to Geometry** runs on request for a single planar quad with its own UV island. [fitUVToGeometry](../../js/uv/mesh_uv.js) projects the surface into a basis along its longest boundary edge. The two corresponding UV endpoints fix position, angle and scale. Signed UV area preserves mirroring. It checks the entire candidate against the logical canvas before starting a face-only undo edit. The resulting corners are ordinary saved UVs. Geometry changes never trigger a refit.
@@ -28,7 +34,9 @@ A mesh corner at logical UV `[4, 8]` on a 16 × 16 logical domain maps to render
 
 An image-editor tab can leave a saved `sync_to_project` ID behind. [`Texture.getSyncTarget`](../../js/texturing/textures.js) checks for the matching texture in an open project. Only an active sync blocks artwork transfer. A stale ID leaves the usual pixel ownership checks in effect.
 
-[`dragFace`](../../js/uv/uv.js) retains click selection and sends mesh drags to [`dragMeshFaces`](../../js/uv/mesh_uv.js). Mesh selections remember their own Move Texture with UV preference, initially on. Alt or Option at pointer down requests UV only. For one static unlayered texture, `prepareArtwork` uses the selected occupation masks and checks other faces on the same texture, including hidden elements. It tests each destination against the starting image. Overlap with the source is safe. Release restores the preview first, then commits a valid movement as one UV and bitmap edit. A canceled, blocked or zero displacement opens no edit.
+[`dragFace`](../../js/uv/uv.js) retains click selection and sends mesh drags to [`dragMeshFaces`](../../js/uv/mesh_uv.js). Mesh selections remember their own Move Texture with UV preference, initially on. Alt or Option at pointer down requests UV only. For one static unlayered texture, [`prepareArtwork`](../../js/uv/mesh_artwork.js) collects painted pixels covered by the selected faces. It leaves source pixels shared with other faces, including hidden elements. Each preview starts from the original snapshot. Painted pixels replace destination pixels, transparent gaps leave the destination visible, and overlapping faces light up. Release restores the preview first, then commits the UVs and bitmap together. Escape and zero displacement create no edit.
+
+The project holds temporary pixels by texture UUID and signed bitmap coordinates in a weak map. `setupArtworkUndo` associates immutable maps with the before and after undo snapshots. The project codec and texture saver see only the finite bitmap. `displayArtwork` draws temporary pixels in separate 64-pixel tiles and shows a notice until the last pixel returns. Closing the project loses remaining temporary pixels. [`extendMeshWorkspace`](../../js/uv/uv.js) adds scrollable space while keeping the sheet stationary.
 
 Movement snaps the displacement on each axis using the displayed frame's bitmap dimensions and logical UV size. Ctrl or Cmd slows new pointer movement by the configured fine grid ratio. UV-only moves also reduce their step. Releasing the modifier continues from the last applied displacement, including any fractional offset.
 
@@ -47,7 +55,7 @@ Logical resolution is edited separately by `UVSizeUtil.editUVSizeDialog`. It upd
 
 ## Turning a mesh selection
 
-The rotation handle, relative degree input and quarter-turn commands use [`meshTurn`](../../js/uv/mesh_uv.js) around the starting logical bounding box center. Positive angles turn clockwise. Shift snaps the handle to 15° and Ctrl or Cmd slows it. The input previews the entered angle from the same starting corners until Enter or blur commits it. Escape cancels either preview. A turn beyond a limited sheet is rejected as a whole. All three paths leave pixels in place.
+The rotation handle, relative degree input and quarter-turn commands use [`meshTurn`](../../js/uv/mesh_uv.js) around the starting logical bounding box center. Positive angles turn clockwise. Shift snaps the handle to 15° and Ctrl or Cmd slows it. The input previews the entered angle from the same starting corners until Enter or blur commits it. Escape cancels either preview. Mesh turns, resizes and moves may cross any sheet edge. Exact multiples of 90° move artwork when enabled on a supported texture. Only pixel origins are rounded, so the UV pivot stays fixed. Other angles, resizing and Option or Alt overrides leave artwork in place.
 
 ## Open questions for a UV redesign
 

@@ -66,18 +66,15 @@ export class MeshFace extends Face {
 		}
 	}
 	getBoundingRect() {
-		let texture = Format.per_texture_uv_size && this.getTexture();
-		let min_x = texture ? texture.getUVWidth() : Project.texture_width,
-			min_y = texture ? texture.getUVHeight() : Project.texture_height,
-			max_x = 0,
-			max_y = 0;
+		let min_x = Infinity, min_y = Infinity, max_x = -Infinity, max_y = -Infinity;
 		this.vertices.forEach(vkey => {
 			min_x = Math.min(min_x, this.uv[vkey][0]); max_x = Math.max(max_x, this.uv[vkey][0]);
 			min_y = Math.min(min_y, this.uv[vkey][1]); max_y = Math.max(max_y, this.uv[vkey][1]);
 		})
 		return getRectangle(min_x, min_y, max_x, max_y);
 	}
-	getOccupationMatrix(texture_space = false, start_offset = [0, 0], matrix = {}, artwork = false) {
+	// Test individual cells without rasterizing the space between distant UVs.
+	getOccupationTest(texture_space = false, artwork = false) {
 		let face = this;
 		let rect = this.getBoundingRect();
 		let texture = texture_space && this.getTexture();
@@ -129,42 +126,50 @@ export class MeshFace extends Face {
 			}
 			return true;
 		}
+		function covers(x, y) {
+			if (x >= rect.bx || x + 1 <= rect.ax || y >= rect.by || y + 1 <= rect.ay) return false;
+			let inside = ( pointInsidePolygon(x+0.000001, y+0.000001)
+						|| pointInsidePolygon(x+0.999999, y+0.000001)
+						|| pointInsidePolygon(x+0.000001, y+0.999999)
+						|| pointInsidePolygon(x+0.999999, y+0.999999));
+			if (!inside) {
+				let i = 0;
+				// For artwork, an edge touching just a corner has zero pixel coverage.
+				let inset = artwork ? 0.000001 : 0;
+				let px_rect = [[x + inset, y + inset], [x+0.999999, y+0.999999]]
+				for (let vkey of sorted_vertices) {
+					if (!face.uv[vkey]) continue;
+					let uv_a = [
+						face.uv[vkey][0] * factor_x,
+						face.uv[vkey][1] * factor_y,
+					];
+					if (pointInRectangle(uv_a, px_rect[0], px_rect[1])) {
+						inside = true; break;
+					}
+					let vkey_b = sorted_vertices[i+1] || sorted_vertices[0];
+					if (!face.uv[vkey_b]) continue;
+					let uv_b = [
+						face.uv[vkey_b][0] * factor_x,
+						face.uv[vkey_b][1] * factor_y,
+					];
+					if (lineIntersectsReactangle(uv_a, uv_b, px_rect[0], px_rect[1])) {
+						inside = true; break;
+					}
+					i++;
+				}
+			}
+			return inside;
+		}
+		return {rect, covers};
+	}
+	getOccupationMatrix(texture_space = false, start_offset = [0, 0], matrix = {}, artwork = false) {
+		let {rect, covers} = this.getOccupationTest(texture_space, artwork);
 		for (let x = Math.floor(rect.ax); x < Math.ceil(rect.bx); x++) {
 			for (let y = Math.floor(rect.ay); y < Math.ceil(rect.by); y++) {
 				let matrix_x = x-start_offset[0];
 				let matrix_y = y-start_offset[1];
 
-				let inside = ( pointInsidePolygon(x+0.000001, y+0.000001)
-							|| pointInsidePolygon(x+0.999999, y+0.000001)
-							|| pointInsidePolygon(x+0.000001, y+0.999999)
-							|| pointInsidePolygon(x+0.999999, y+0.999999));
-				if (!inside) {
-					let i = 0;
-					// For artwork, an edge touching just a corner has zero pixel coverage.
-					let inset = artwork ? 0.000001 : 0;
-					let px_rect = [[x + inset, y + inset], [x+0.999999, y+0.999999]]
-					for (let vkey of sorted_vertices) {
-						if (!face.uv[vkey]) continue;
-						let uv_a = [
-							face.uv[vkey][0] * factor_x,
-							face.uv[vkey][1] * factor_y,
-						];
-						if (pointInRectangle(uv_a, px_rect[0], px_rect[1])) {
-							inside = true; break;
-						}
-						let vkey_b = sorted_vertices[i+1] || sorted_vertices[0];
-						if (!face.uv[vkey_b]) continue;
-						let uv_b = [
-							face.uv[vkey_b][0] * factor_x,
-							face.uv[vkey_b][1] * factor_y,
-						];
-						if (lineIntersectsReactangle(uv_a, uv_b, px_rect[0], px_rect[1])) {
-							inside = true; break;
-						}
-						i++;
-					}
-				}
-				if (inside) {
+				if (covers(x, y)) {
 					if (!matrix[matrix_x]) matrix[matrix_x] = {};
 					matrix[matrix_x][matrix_y] = true;
 				}

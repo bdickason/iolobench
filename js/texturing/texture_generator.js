@@ -1,3 +1,5 @@
+import {canJoinFaces} from "../uv/mesh_islands";
+
 export const TextureGenerator = {
 	background_color: new ColorPicker({
 		id: 'background_color',
@@ -741,15 +743,8 @@ export const TextureGenerator = {
 										let other_face_group = face_groups.find(group => group.faces[0] == other_face);
 										if (!other_face_group) return;
 										let seam = mesh.getSeam(other_face_match.edge);
-										if (seam === 'divide') return;
+										if (!canJoinFaces(face_group.faces[0], face, other_face, seam, options)) return;
 										if (seam !== 'join') {
-
-											let angle = face.getAngleTo(other_face);
-											if (angle > (options.max_edge_angle||36)) return;
-
-											let angle_total = face_group.faces[0].getAngleTo(other_face);
-											if (angle_total > (options.max_island_angle||45)) return;
-
 											let edge_length = getEdgeLength(other_face_match.edge);
 											if (edge_length < 2.2 && face_connection_count >= 2) return;
 
