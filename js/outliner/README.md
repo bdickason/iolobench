@@ -2,6 +2,7 @@
 
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
+| Rename | [outliner.js](outliner.js) → `renameOutliner`, [shared actions](../interface/shared_actions.ts) → `rename` | `rename` |
 | Tree and selection | [outliner.js](outliner.js) → `NodePreviewController`, [OutlinerNode](abstract/outliner_node.ts), [OutlinerElement](abstract/outliner_element.ts), [Group](types/group.js) → `select`, `multiSelect`, group context menu | `group-selection`, `modifiers` |
 | Geometry | [Mesh](types/mesh.js) → `MeshFace`, `updateSelectedEdges`, [Cube](types/cube.js) → `CubeFace`, [Face](abstract/face.ts) → `getTexture` | `edge-width` |
 | UV artwork coverage | [MeshFace.getOccupationMatrix](types/mesh.js) → artwork option for [mesh drags](../uv/mesh_artwork.js) | `uv-mesh` |

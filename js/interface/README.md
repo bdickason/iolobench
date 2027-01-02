@@ -19,4 +19,4 @@
 ## MIDI Fighter
 
 - The Spectra connects through desktop Web MIDI. Verify physical notes and LED velocities on the device. Dialog pads invoke the existing buttons so disabled controls and message box checkbox results follow the normal click behavior.
-- Pad 15 uses `setMidiAlt` in [keyboard.js](keyboard.js) for Option and temporary tool swaps. Dialogs use it for Confirm. Pad 16 controls `Pressing.midi_precision` independently of keyboard and touch state. See [selection and snapping](../../docs/architecture/selection-and-transforms.md#from-viewport-pick-to-selection).
+- Pad 15 uses `setMidiAlt` in [keyboard.js](keyboard.js) for Option and temporary tool swaps. Dialogs use it for Confirm. Pad 16 controls `Pressing.midi_precision` independently of keyboard and touch state. See [selection and snapping](../../docs/architecture/selection-and-transforms.md#selection-modifiers).

@@ -12,15 +12,23 @@ Clicking a [group](../../js/outliner/types/group.js) in the Outliner selects its
 
 `Preview.raycast` tests visible, eligible scene objects and mode-specific point and outline helpers. It resolves triangle hits to model face keys, point hits to vertex keys and line hits to endpoint pairs. `Preview.click` respects gizmo hover, current tool conditions, selection modifiers and object, face, cluster, edge or vertex mode. For example, a single vertex pick replaces the component vertex list and clears edge and face lists. A face pick can populate both face and vertex lists so geometry tools can consume the selected positions. [Preview](../../js/preview/preview.ts), [Triangle-to-face mapping](../../js/util/util.js)
 
+Move, Resize and Stretch start axis drags at their end handles. A click through a visible shaft can select geometry behind it. Rotation uses the thick grips and the outer view ring.
+
+## Rename and Space pan
+
 With the Outliner active in Edit or Paint, plain Enter runs the Outliner rename handler when no other control needs the key. Enter confirms an inline rename and Escape cancels it. Double-click and F2 still work. [Keyboard dispatch](../../js/interface/keyboard.js)
 
-In Edit, hold Space over a viewport and move the mouse to pan without clicking. [Keyboard dispatch](../../js/interface/keyboard.js) routes plain Space to `OrbitControls.startSpacePan` on the canvas under the pointer. It uses the same camera movement as right-drag. Paint and Display retain Swap Tools.
+In Edit, hold Space over a viewport and move the mouse to pan without clicking. [Keyboard dispatch](../../js/interface/keyboard.js) routes plain Space to `OrbitControls.startSpacePan` on the canvas under the pointer. It uses the same camera movement as right-drag. Release or blur ends the pan. Paint and Display retain Swap Tools.
+
+## Selection modifiers
 
 [Pressing.isAlt](../../js/misc.js) combines keyboard Option, touch Alt and MIDI Fighter pad 15. With default bindings, [single-axis Resize](../../js/modeling/transform/edit_transform.js) switches to one end for meshes and both ends for cubes. Pad 16 can add precision independently.
 
 Holding [MIDI Fighter pad 16](../../js/interface/midi_fighter.ts) toggles individual picks and starts area selection on left-drag in Edit mode. With default bindings, dragging replaces the selection and Shift extends it. [OrbitControls](../../js/preview/OrbitControls.js) skips navigation while the preview owns a selection rectangle. The Outliner and UV editor use [Pressing.isMultiSelect](../../js/misc.js) to combine the pad with Cmd/Ctrl and the touch override. The same pad state continues to control fine snapping during transforms.
 
 `updateSelection` reconciles node flags with project selection, prunes stale mesh keys, refreshes preview-controller highlights and UV panel data, and updates the transform gizmo. The Outliner, viewport and UV editor reach the same model selection through different entry points. Selection history is optional and distinct from an edit that explicitly saves selection. [Selection reconciliation](../../js/misc.js), [Undo and redo](undo-and-redo.md)
+
+## Selected edge width
 
 In Edit mode, the [mesh preview controller](../../js/outliner/types/mesh.js) draws selected edges at 3 CSS pixels across zoom levels. The wide lines respect the see-through outline setting and follow vertex deformation. Picking still uses the original outline and its vertex order.
 

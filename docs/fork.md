@@ -16,13 +16,15 @@ When incorporating upstream fixes, compare the behavior above with the correspon
 
 | Feature | Local logic or owner | Integration points | Smoke cases or manual checks |
 |---|---|---|---|
-| Desktop identity | [Launcher](../scripts/dev_electron.js), [installed entry](../scripts/mac_dev_entry.mjs), [lifecycle](../scripts/mac_lifecycle.mjs) | [Desktop main](../electron/main.js) local-only restart hooks, renderer `app-loaded`, shell, About | Manual launch, restart, cancel close, icons |
-| Viewport | OrbitControls, Outliner, transform pickers | [Preview](../js/preview/preview.ts), [mesh overlays](../js/outliner/types/mesh.js) | `edge-width`, `pickers`, manual pinch and hover |
+| Desktop identity | [Launcher](../scripts/dev_electron.js), [installed entry](../scripts/mac_dev_entry.mjs), [lifecycle](../scripts/mac_lifecycle.mjs) | [Desktop main](../electron/main.js) local-only restart hooks, renderer `app-loaded`, shell, About | `unsaved-work`, manual launch, restart, cancel close, icons |
+| Export glTF on Save | [Save tracker](../js/io/project_save.ts) | File menu, native codec, glTF compiler | `gltf-save` |
+| Group selection | [Group](../js/outliner/types/group.js) | Outliner and selection modifiers | `group-selection` |
+| Viewport | OrbitControls, Outliner, transform pickers | [Preview](../js/preview/preview.ts), [mesh overlays](../js/outliner/types/mesh.js) | `edge-width`, `pickers`, `space-pan`, manual pinch and hover |
 | Rotation and MIDI | Spectra mapping, snapping | [Gizmo dispatch](../js/modeling/transform/transform_modules.ts), [selection modifiers](../js/misc.js), desktop | `angle`, `modifiers`, manual device and LEDs |
 | UV editing | UV editor, [mesh gestures](../js/uv/mesh_uv.js) | Occupation masks, grid intervals, bitmap undo | `uv-resize`, `uv-layout`, `uv-mesh`, `uv-orientation`, manual painted PNG round trip |
 | Forms | Add Mesh | InputForm, NumericInput, dialog CSS | `forms` |
 | Opacity | [Sampling](../js/animations/opacity.js), [materials](../js/preview/opacity.js), [export warnings](../js/animations/opacity_export.js) | Outliner, animation tracks, codecs | `opacity`, `opacity-blend` |
 | Cadence | [Animation time](../js/animations/animation.js) | [Pose evaluation](../js/animations/animation_mode.js) | `cadence` |
-| Timeline and shortcuts | Timeline, Delete, Redo | Keyboard dispatch, preview settings | `delete`, `restart-animation`, `motion-trails`, `timeline`, manual Redo and marker focus |
+| Timeline and shortcuts | Timeline, Delete, Redo | Keyboard dispatch, preview settings | `delete`, `rename`, `restart-animation`, `motion-trails`, `timeline`, manual Redo and marker focus |
 
 Selected mesh edges stay 3 CSS pixels wide. Shift rotation drags use 45° increments unless fine modifiers or format restrictions apply. See [selection and transforms](architecture/selection-and-transforms.md).

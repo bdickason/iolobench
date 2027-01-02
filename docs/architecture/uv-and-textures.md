@@ -12,6 +12,8 @@
 
 [Mesh UV buffer](../../js/outliner/types/mesh.js), [Cube UV buffer](../../js/outliner/types/cube.js), [Texture dimensions](../../js/texturing/textures.js), [UV editor](../../js/uv/uv.js), [Paint coordinate conversion](../../js/texturing/painter.js)
 
+[uvPixelSize](../../js/uv/mesh_coordinates.js) returns logical units per frame pixel for layout, fitting and gestures. Missing bitmap dimensions give a unit step on both axes.
+
 A mesh corner at logical UV `[4, 8]` on a 16 × 16 logical domain maps to render UV `[0.25, 0.5]` for a static texture. A 64 × 64 bitmap then samples at pixel `[16, 32]`. For a two-frame 64 × 128 strip on the second frame, the render UV is `[0.25, 0.25]` and the sampled pixel is `[16, 96]`. The stored corner stays `[4, 8]` throughout. [Mesh.updateUV](../../js/outliner/types/mesh.js), [Painter.getCanvasToolPixelCoords](../../js/texturing/painter.js)
 
 ## Texture and island lookup
@@ -34,7 +36,7 @@ Packing uses one scale in frame pixels per model unit across all affected sheets
 
 ## Fitting an isolated mesh quad
 
-**UV → Fit UV to Geometry** runs on request for a single planar quad with its own UV island. [fitUVToGeometry](../../js/uv/mesh_uv.js) projects the surface into a basis along its longest boundary edge. The two corresponding UV endpoints fix position, angle and scale. Signed UV area preserves mirroring. It checks the entire candidate against the logical canvas before starting a face-only undo edit. The resulting corners are ordinary saved UVs. Geometry changes never trigger a refit.
+**UV → Fit UV to Geometry** runs on request for a single planar quad with its own UV island. [fitUVToGeometry](../../js/uv/mesh_fit.js) projects the surface into a basis along its longest boundary edge. The two corresponding UV endpoints fix position, angle and scale. Signed UV area preserves mirroring. It checks the entire candidate against the logical canvas before starting a face-only undo edit. The resulting corners are ordinary saved UVs. Geometry changes never trigger a refit.
 
 ## Moving mesh artwork
 

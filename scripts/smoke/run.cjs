@@ -4,7 +4,7 @@ const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const electron = require('electron')
 
-const cases = [...new Set(Object.values(require('./cases.cjs')).flat())]
+const cases = [...require('./cases.cjs').features.keys()]
 const selected = process.argv.slice(2)
 if (selected.some((name) => !cases.includes(name))) {
 	console.error('Available smoke tests:', cases.join(', '))
@@ -22,7 +22,10 @@ for (const name of selected.length ? selected : cases) {
 			timeout: 30000,
 			killSignal: 'SIGKILL',
 		})
-		if (result.error) throw result.error
+		if (result.error) {
+			console.error('FAIL', name, result.error.message)
+			throw result.error
+		}
 		if (result.status !== 0) {
 			console.error('FAIL', name, result.signal || result.status)
 			process.exitCode = 1

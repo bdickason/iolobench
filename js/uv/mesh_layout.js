@@ -1,5 +1,5 @@
 import {canJoinFaces} from "./mesh_islands";
-import {uvPixelSize} from "./mesh_uv";
+import {uvPixelSize} from "./mesh_coordinates";
 
 function* layoutFaces() {
 	if (!Modes.edit) return;

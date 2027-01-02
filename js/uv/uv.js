@@ -2,8 +2,9 @@ import {orientationMarkers} from "./mesh_orientation";
 import {generateUVLayout, canGenerateUVLayout} from "./mesh_layout";
 import {displayArtwork, setupArtworkUndo} from "./mesh_artwork";
 import { editUVSizeDialog } from "./uv_size";
+import {singleUVQuad, fitUVToGeometry} from "./mesh_fit";
 import {
-	singleUVQuad, fitUVToGeometry, meshUVSelection, dragMeshFaces, resizeMeshUV,
+	meshUVSelection, dragMeshFaces, resizeMeshUV,
 	hasMeshUVSelection, dragMeshTurn, startMeshTurn, finishMeshTurn, turnMeshUV
 } from "./mesh_uv";
 import { PointerTarget } from "../interface/pointer_target";

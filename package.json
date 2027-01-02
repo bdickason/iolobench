@@ -139,6 +139,8 @@
 		"electron": "node ./scripts/dev_electron.js",
 		"install-macos-dev": "node ./scripts/dev_electron.js --install-macos",
 		"build-web": "node ./build.js --target=web",
+		"context": "node scripts/context.cjs",
+		"fork:report": "node scripts/fork-report.cjs",
 		"check": "node scripts/check-iolobench.cjs",
 		"check:docs": "node scripts/check-docs.cjs",
 		"check:full": "node scripts/check-iolobench.cjs full",

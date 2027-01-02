@@ -2,7 +2,7 @@
 
 The [MIDI Fighter Spectra reference](docs/midi-fighter.md) covers pad positions, menu and dialog states, LEDs and MIDI notes for reuse across apps.
 
-Start with the matching router and relevant walkthrough section. Search source for the named symbol. See [validation](IOLOBENCH_DEVELOPMENT.md), [fork behavior and reconciliation](docs/fork.md) and [local macOS app](docs/macos.md).
+List known features with `npm run context`. Use `npm run context -- uv-orientation` for a focused example or append `--expanded` for complete sections. For other work start with the matching router and relevant walkthrough section. Search source for the named symbol. See [validation](IOLOBENCH_DEVELOPMENT.md), [fork behavior and reconciliation](docs/fork.md) and [local macOS app](docs/macos.md).
 
 | Area | Source routers | Architecture walkthrough |
 | --- | --- | --- |

@@ -6,6 +6,14 @@
 
 The renderer combines ES imports with registered globals. `Project` resolves to the active project, `Undo` to that project's history, and `Format` supplies the active editing capabilities. An asynchronous callback that works on a particular document can use `ModelProject.whenNextOpen` to defer work until the project is selected. The project selection path drains the queued callbacks. [Project state](../../js/io/project.ts), [Undo accessor](../../js/undo.js), [Format capabilities](../../js/io/format.ts)
 
+## Forms and shortcuts
+
+The Add Mesh icon picker passes its checked `shape` to the existing conditions and creation callback. Keep [form controls](../../js/interface/form.ts) inside the dialog when a theme changes box sizing. Test numeric stepping on both halves of the slider.
+
+[Keyboard dispatch](../../js/interface/keyboard.js) checks primary and secondary bindings separately. Preserve editable text focus and avoid firing a shared action twice when bindings overlap. On macOS forward Delete and Backspace both invoke Delete.
+
+## Quit and restart
+
 The installed macOS development app acquires Electron's single-instance lock in its signed entry point, builds the renderer in the checkout, and loads the checkout's desktop main process. The [CLI](../../scripts/iolobench) uses macOS `open` for `iolobench start`, which launches or activates the app. The application menu and `iolobench restart` request the same restart. The main process closes windows in order and schedules the replacement only when Electron reaches `will-quit`. The renderer blocks native close requests while `requestWindowClose` runs. It uses the regular unsaved-work dialog, checks for changes again after saving, and limits discard to the listed projects. Cancel or an incomplete save clears the pending restart through `window-close-canceled`. [Installed entry point](../../scripts/mac_dev_entry.mjs), [Desktop main process](../../electron/main.js), [Renderer close handling](../../js/desktop.ts)
 
 The [save tracker](../../js/io/project_save.ts) exposes pending Save Project and Smart Save operations to shutdown. A newer edit invalidates a prior save or discard decision. The renderer waits for [recovery cleanup](../../js/auto_backup.ts) to commit for its own project IDs before closing. Failed writes or cleanup keep the window open.
@@ -20,6 +28,8 @@ On macOS the [installed launcher helper](../../scripts/mac_lifecycle.mjs) queues
 - `ModelFormat` governs feature availability and representation choices such as `meshes`, `box_uv`, `single_texture` and `per_texture_uv_size`. `Codec` governs loading, parsing and compiling a file. `loadModelFile` tests registered codec filters against extension and content before calling `codec.load` or selecting a matching open desktop project. [Format](../../js/io/format.ts), [Codec](../../js/io/codec.ts), [File actions](../../js/io/io.js)
 - The native `.bbmodel` codec writes element save copies, hierarchy, project UV dimensions and texture records. During compilation, a face's resolved texture is written as an index into the texture list. During parse, textures are loaded before faces are assigned runtime UUIDs, with a dedicated single-texture path. Interchange codecs own their own conversions. [Native project codec](../../js/formats/bbmodel.js), [Face.getSaveCopy](../../js/outliner/abstract/face.ts)
 
+## Export glTF on Save
+
 On desktop, **File → Export glTF on Save** toggles the native project property `export_gltf_on_save` (default off). After a successful whole-project `.bbmodel` write, the native codec starts [glTF compilation](../../js/formats/standards/gltf.js) with embedded resources and animations. The [save tracker](../../js/io/project_save.ts) orders replacements by destination and waits for them at shutdown. Each complete temporary file replaces the same-stem `.gltf` by rename. Export errors show a toast and leave the source save intact.
 
 ## Mode-specific state
@@ -27,6 +37,10 @@ On desktop, **File → Export glTF on Save** toggles the native project property
 `Mode` switches available controls and tools. Edit transforms write geometry or element transforms. The animation gizmo module writes keyframe data, and `Animator.preview` evaluates the resulting pose. Display mode uses project display slots to drive a separate display transform and reference setup. A shared viewport can show each of these without changing who owns the saved data. [Mode registry](../../js/modes.ts), [Edit transforms](../../js/modeling/transform/edit_transform.js), [Animation transforms](../../js/animations/animation_transform.js), [Animation preview](../../js/animations/animation_mode.js), [Display mode](../../js/display_mode/display_mode.js)
 
 [Animation Properties](../../js/animations/animation.js) stores Cadence in the native animation snapshot. During pose evaluation, each animation rounds its local time down to the previous sample after applying its loop mode. Continuous uses the original time. Hold preserves the exact end pose even when the clip ends between samples. [Animation preview](../../js/animations/animation_mode.js) restores continuous timing before effects run. Viewport recordings use these poses at the chosen capture rate. External animation exporters do not bake cadence.
+
+## Timeline commands
+
+Shift+Space calls `restart_animation` from zero even during playback. Home retains the custom range start. Double-clicking an empty regular lane calls `addKeyframeAtPointer` at the snapped time. A second click at an occupied time leaves the key alone.
 
 The [timeline toolbar](../../js/animations/timeline.js) and Animation → Motion Trails share [one toggle](../../js/preview/preview.ts). Visibility is an editor preference that persists across projects and restarts. The project-specific motion trail lock still determines which target to draw when visibility returns.
 
