@@ -356,6 +356,8 @@ export class KeybindItem {
 
 
 export interface ActionOptions extends BarItemOptions {
+	/** When the condition fails, return a hint to keep the action visible but disabled. */
+	disabledHint?: () => string | undefined
 	/**
 	 * Function to run when user uses the action successfully
 	 */
@@ -386,6 +388,7 @@ export interface ActionSpecificOptions extends ActionOptions {
  * Actions can be triggered to run something, they can be added to menus, toolbars, assigned a keybinding, or run via Action Control
  */
 export class Action extends BarItem {
+	disabledHint?: ActionOptions['disabledHint']
 	
 	menu_node: HTMLElement
 	icon_node: HTMLElement
@@ -426,6 +429,7 @@ export class Action extends BarItem {
 		}
 
 		if (data.condition) this.condition = data.condition
+		this.disabledHint = data.disabledHint;
 		this.children = data.children;
 		this.searchable = data.searchable;
 
@@ -513,7 +517,11 @@ export class Action extends BarItem {
 		let condition_met = BARS.condition(scope.condition, this);
 		this.dispatchEvent('trigger', {condition_met});
 		if (condition_met) {
-			if (event && event.type === 'click' && (event as MouseEvent).altKey && scope.keybind) {
+			if (event && event.type === 'click' && ((event as MouseEvent).altKey || Pressing.midi_alt) && scope.keybind) {
+				if (!(event as MouseEvent).altKey) {
+					scope.keybind.record()
+					return true;
+				}
 				var record = function() {
 					document.removeEventListener('keyup', record)
 					scope.keybind.record()
@@ -1840,7 +1848,11 @@ export class BarSelect extends Widget {
 		let condition_met = BARS.condition(this.condition, this);
 		this.dispatchEvent('trigger', {condition_met});
 		if (condition_met) {
-			if (event && event.type === 'click' && event.altKey && scope.keybind) {
+			if (event && event.type === 'click' && ((event as MouseEvent).altKey || Pressing.midi_alt) && scope.keybind) {
+				if (!(event as MouseEvent).altKey) {
+					scope.keybind.record()
+					return true;
+				}
 				var record = function() {
 					document.removeEventListener('keyup', record)
 					scope.keybind.record()

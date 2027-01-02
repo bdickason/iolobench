@@ -1,3 +1,4 @@
+import {orientationMarkers} from "./mesh_orientation";
 import {generateUVLayout, canGenerateUVLayout} from "./mesh_layout";
 import {displayArtwork, setupArtworkUndo} from "./mesh_artwork";
 import { editUVSizeDialog } from "./uv_size";
@@ -2231,6 +2232,12 @@ BARS.defineActions(function() {
 		icon: 'dashboard',
 		category: 'uv',
 		condition: canGenerateUVLayout,
+		disabledHint() {
+			if (Modes.edit && BarItems.selection_mode.value != 'object' &&
+				Mesh.selected.some(mesh => !mesh.locked) && !Mesh.selected.some(mesh => mesh.getSelectedFaces().length)) {
+				return tl('action.generate_uv_layout.selection');
+			}
+		},
 		click: generateUVLayout
 	})
 	new Action('fit_uv_to_geometry', {
@@ -2757,6 +2764,16 @@ BARS.defineActions(function() {
 			UVEditor.vue.uv_overlay = value;
 		}
 	})
+	new Toggle('show_uv_orientation', {
+		icon: 'explore',
+		category: 'uv',
+		condition: () => Modes.edit && Mesh.selected.length > 0,
+		default: true,
+		save_on_restart: true,
+		onChange() {
+			UVEditor.vue.$forceUpdate();
+		}
+	})
 	// Keep the cube toggle independent of the remembered mesh drag preference.
 	let mesh_mode = false;
 	let cube_value = false;
@@ -2801,6 +2818,7 @@ Interface.definePanels(function() {
 			new Toolbar('uv_editor', {
 				children: [
 					'move_texture_with_uv',
+					'show_uv_orientation',
 					'uv_apply_all',
 					'uv_maximize',
 					'generate_uv_layout',
@@ -2990,6 +3008,7 @@ Interface.definePanels(function() {
 				}
 			},
 			methods: {
+				orientationMarkers,
 				tl,
 				projectResolution() {
 					editUVSizeDialog(Format.per_texture_uv_size ? {texture: UVEditor.texture} : {project: true});
@@ -3326,7 +3345,7 @@ Interface.definePanels(function() {
 						)
 					) {
 
-						if (event.altKey || Pressing.overrides.alt) {
+						if (Pressing.isAlt(event)) {
 							return this.dragFace(null, null, event);
 						}
 
@@ -3707,7 +3726,7 @@ Interface.definePanels(function() {
 					};
 					let selection = meshUVSelection();
 					if (selection) return dragMeshFaces(event, selection, onClick);
-					if (elements.some(el => el instanceof Mesh) && BarItems.move_texture_with_uv.value && !event.altKey && !Pressing.overrides.alt) {
+					if (elements.some(el => el instanceof Mesh) && BarItems.move_texture_with_uv.value && !Pressing.isAlt(event)) {
 						return Blockbench.showQuickMessage('uv_editor.artwork_unsupported');
 					}
 
@@ -4620,7 +4639,7 @@ Interface.definePanels(function() {
 								UVEditor.vue.selection_outline = '';
 								if ((!layer || !layer.in_limbo) && texture.selection.is_custom && texture.selection.hasSelection()) {
 									Undo.initEdit({textures: [texture], bitmap: true});
-									texture.selectionToLayer(false, (e1.altKey || Pressing.overrides.alt));
+									texture.selectionToLayer(false, Pressing.isAlt(e1));
 									layer = texture.getActiveLayer();
 									layers = [layer];
 									initial_offsets.set(layer, layer.offset.slice());
@@ -5235,6 +5254,8 @@ Interface.definePanels(function() {
 
 							</template>
 
+							<img v-for="marker in orientationMarkers()" class="uv_orientation" alt="" draggable="false"
+								:src="marker.glyph.image" :style="{left: toPixels(marker.uv[0]), top: toPixels(marker.uv[1])}" />
 							<div id="uv_selection_frame" v-if="mode == 'uv' && isScalingAvailable()" :style="getUVSelectionFrameStyle()"
 								:class="{mesh_selection: mappable_elements[0].type == 'mesh'}">
 								<template v-if="mappable_elements[0].type == 'mesh'">

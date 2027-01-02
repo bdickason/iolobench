@@ -25,6 +25,25 @@ module.exports = async function ({createProject, check, near}) {
 	const image = tex.canvas.toDataURL()
 	const state = () => JSON.stringify(Object.values(ramp.faces).map(f => f.uv))
 	const before = state(), index = Undo.index
+	const checkLayoutUI = disabled => {
+		Toolbars.uv_editor.update()
+		const button = Toolbars.uv_editor.node.querySelector('[toolbar_item="generate_uv_layout"]')
+		UVEditor.menu.open(button)
+		const hint = disabled ? tl('action.generate_uv_layout.selection') : action.description
+		check(button?.getAttribute('aria-disabled') === String(disabled) &&
+			button.querySelector('.tooltip_description').textContent === hint, 'toolbar selection hint')
+		check(action.menu_node.isConnected && action.menu_node.getAttribute('aria-disabled') === String(disabled) &&
+			action.menu_node.title === hint, 'menu selection hint')
+		UVEditor.menu.hide()
+	}
+	BarItems.selection_mode.set('vertex')
+	updateSelection()
+	checkLayoutUI(true)
+	action.trigger()
+	check(Undo.index === index && before === state(), 'disabled layout leaves UVs alone')
+	BarItems.selection_mode.set('object')
+	updateSelection()
+	checkLayoutUI(false)
 	check(action.conditionMet(), 'whole mesh')
 	action.trigger()
 	await Vue.nextTick()

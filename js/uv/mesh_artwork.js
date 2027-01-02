@@ -57,7 +57,7 @@ export function displayArtwork(panel) {
 }
 
 export function wantsArtwork(event, faces) {
-	return BarItems.move_texture_with_uv.value && !(event?.altKey ?? Pressing.alt) && !Pressing.overrides.alt &&
+	return BarItems.move_texture_with_uv.value && !Pressing.isAlt(event) &&
 		faces.some(face => face.getTexture() || face.texture);
 }
 

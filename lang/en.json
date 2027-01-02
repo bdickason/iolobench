@@ -2183,6 +2183,8 @@
 
 	"action.uv_select_all": "Select All",
 	"action.uv_select_all.desc": "Select all faces in the UV dialog",
+	"action.show_uv_orientation": "Show UV Orientation",
+	"action.show_uv_orientation.desc": "Match the selected UV islands to the model. Triangle marks the top, circle the bottom and tick the right edge.",
 	"action.uv_rotation": "UV Rotation",
 	"action.uv_rotation.desc": "Rotation of the UV face",
 	"action.uv_grid": "UV Grid",
@@ -2197,6 +2199,7 @@
 	"action.uv_turn_mapping.desc": "Turn the UV mapping around 90 degrees",
 	"action.uv_auto": "Auto UV",
 	"action.generate_uv_layout": "Generate UV Layout",
+	"action.generate_uv_layout.selection": "Select faces in Face mode or switch to Object mode for the whole mesh.",
 	"action.generate_uv_layout.desc": "Unfold and arrange selected mesh surfaces in free UV space. Painted pixels stay in place.",
 	"uv_editor.layout_full": "No room for a padded layout. Free some UV space or select more faces.",
 	"action.fit_uv_to_geometry": "Fit UV to Geometry",

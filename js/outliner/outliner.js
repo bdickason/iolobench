@@ -414,7 +414,7 @@ export function parseGroups(...args) {
 // Dropping
 export function moveOutlinerSelectionTo(item, target, order = 0, options = {}) {
 	let event = options.event
-	let duplicate = event.altKey || Pressing.overrides.alt;
+	let duplicate = Pressing.isAlt(event);
 	let adjust_position_viable = false;
 	if (item.children instanceof Array && target instanceof OutlinerNode && target.parent) {
 		var is_parent = false;
@@ -1539,7 +1539,7 @@ Interface.definePanels(function() {
 						convertTouchEvent(e2);
 						if (e2.target.classList.contains('outliner_toggle') && e2.target.getAttribute('toggle') == key) {
 							let [node] = eventTargetToNode(e2.target);
-							if (key == 'visibility' && (e2.altKey || Pressing.overrides.alt) && !affected.length) {
+							if (key == 'visibility' && Pressing.isAlt(e2) && !affected.length) {
 								let new_affected = Outliner.elements.filter(node => !node.selected);
 								value = !(new_affected[0] && new_affected[0][key]);
 								new_affected.forEach(node => {

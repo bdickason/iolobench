@@ -2,8 +2,9 @@
 
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
+| Selected island orientation | [mesh_orientation.js](mesh_orientation.js) → `orientationMarkers`, `renderOrientation` | `uv-orientation` |
 | Face selection | [uv.js](uv.js) → `UVEditor.getMappableElements`, `getSelectedFaces`, `loadData` | `uv-resize` |
-| Generate UV Layout | [mesh_layout.js](mesh_layout.js) → `canGenerateUVLayout`, `generateUVLayout`, [island rules](mesh_islands.js) | `uv-layout` |
+| Generate UV Layout | [uv.js](uv.js) → selection hint, [mesh_layout.js](mesh_layout.js) → `canGenerateUVLayout`, `generateUVLayout`, [island rules](mesh_islands.js) | `uv-layout` |
 | Fit UV to Geometry | [mesh_uv.js](mesh_uv.js) → `singleUVQuad`, `fitUVToGeometry` | `uv-mesh` |
 | Mesh face dragging | [mesh_uv.js](mesh_uv.js) → `dragMeshFaces`, `dragMeshUV` | `uv-mesh` |
 | Mesh artwork and session history | [mesh_artwork.js](mesh_artwork.js) → `prepareArtwork`, `displayArtwork`, `setupArtworkUndo` | `uv-mesh` |

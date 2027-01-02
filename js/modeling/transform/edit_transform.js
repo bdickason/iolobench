@@ -310,7 +310,7 @@ new TransformerModule('edit', {
 
 			Outliner.selected.forEach(function(obj, i) {
 				if (obj.getTypeBehavior('resizable')) {
-					let bidirectional = ((event.altKey || Pressing.overrides.alt) && BarItems.swap_tools.keybind.key != 18) !== Mesh.hasSelected();
+					let bidirectional = (Pressing.isAlt(event) && BarItems.swap_tools.keybind.key != 18) !== Mesh.hasSelected();
 
 					if (axis == 'e') {
 						obj.resize(value, 0, false, null, true);

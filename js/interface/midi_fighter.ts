@@ -1,5 +1,6 @@
 import { Pressing } from '../misc';
 import { BarItems } from './actions';
+import { setMidiAlt } from './keyboard';
 import { Dialog } from './dialog';
 import { BARS } from './toolbars';
 
@@ -10,7 +11,7 @@ const pads = new Map([
 	[48, 'undo'], [49, 'redo'], [50, 'delete'], [51, 'export_over'],
 	[44, 'move_tool'], [45, 'resize_tool'], [46, 'rotate_tool'], [47, null],
 	[40, 'object'], [41, 'face'], [42, 'edge'], [43, 'vertex'],
-	[36, null], [37, null], [38, 'confirm'], [39, 'precision'],
+	[36, null], [37, null], [38, 'option'], [39, 'precision'],
 ]);
 const selection_modes = ['object', 'face', 'edge', 'vertex'];
 const tools = ['move_tool', 'resize_tool', 'rotate_tool'];
@@ -70,9 +71,10 @@ export async function initializeMidiFighter() {
 	function getColor(note: number, action: string, dialog: Dialog) {
 		if (dialog || open_interface) {
 			if (action === 'precision' && dialogButton(dialog, 'cancel')) return led.red;
-			if (action === 'confirm' && dialogButton(dialog, action)) return led.green;
+			if (action === 'option' && dialogButton(dialog, 'confirm')) return led.green;
 			return led.off;
 		}
+		if (action === 'option') return Pressing.midi_alt ? led.amber : led.dim_amber;
 		if (action === 'precision') return Pressing.midi_precision ? led.amber : led.dim_amber;
 		const edit_colors = edit_action_colors.get(action);
 		if (edit_colors) {
@@ -119,9 +121,14 @@ export async function initializeMidiFighter() {
 		led_colors.clear();
 	}
 
-	function onFocusLost() {
+	function releasePads() {
+		setMidiAlt(false);
 		Pressing.midi_precision = false;
 		held.clear();
+	}
+
+	function onFocusLost() {
+		releasePads();
 		turnOffLights();
 	}
 
@@ -134,10 +141,9 @@ export async function initializeMidiFighter() {
 		if (bytes.length !== 3 || !pads.has(note)) return;
 		if (status === note_off || (status === note_on && velocity === 0)) {
 			held.delete(note);
-			if (action === 'precision') {
-				Pressing.midi_precision = false;
-				updateLights();
-			}
+			if (action === 'option') setMidiAlt(false);
+			if (action === 'precision') Pressing.midi_precision = false;
+			updateLights();
 			return;
 		}
 		if (status !== note_on || held.has(note)) return;
@@ -146,16 +152,18 @@ export async function initializeMidiFighter() {
 
 		const dialog = Dialog.open;
 		if (dialog) {
-			if (action === 'confirm' || action === 'precision') {
+			if (action === 'option' || action === 'precision') {
 				const button = dialogButton(dialog, action === 'precision' ? 'cancel' : 'confirm');
-				if (button && action === 'confirm' && dialog.object.contains(document.activeElement)) {
+				if (button && action === 'option' && dialog.object.contains(document.activeElement)) {
 					(document.activeElement as HTMLElement).blur();
 				}
 				if (Dialog.open === dialog) button?.click();
 			}
 		} else if (!open_interface) {
 			const is_edit_action = edit_action_colors.has(action);
-			if (action === 'precision') {
+			if (action === 'option') {
+				setMidiAlt(true);
+			} else if (action === 'precision') {
 				Pressing.midi_precision = true;
 			} else if (is_edit_action || tools.includes(action)) {
 				BarItems[action].trigger();
@@ -174,8 +182,7 @@ export async function initializeMidiFighter() {
 		if (input !== next_input) {
 			if (input) input.onmidimessage = null;
 			input = next_input;
-			Pressing.midi_precision = false;
-			held.clear();
+			releasePads();
 			flashes.clear();
 			if (input) input.onmidimessage = onMessage;
 			console.info('[MIDI Fighter]', input ? 'Connected to ' + input.name : 'Disconnected');

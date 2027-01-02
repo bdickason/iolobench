@@ -2,6 +2,7 @@
 
 | Task | Source and symbols | Smoke cases |
 |---|---|---|
+| UV orientation overlay | [preview.ts](preview.ts) → `animate`, [mesh_orientation.js](../uv/mesh_orientation.js) → `renderOrientation` | `uv-orientation` |
 | Pick and navigate | [preview.ts](preview.ts) → `Preview.click`, `Preview.raycast`, [OrbitControls](OrbitControls.js) | `pickers`, `space-pan` |
 | Scene updates and capture | [canvas.js](canvas.js) → `Canvas.updateView`, `withoutGizmos`, [screenshot.js](screenshot.js) | Manual |
 | Materials | [opacity.js](opacity.js) → `updateOpacity` | `opacity` |

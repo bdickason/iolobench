@@ -2938,6 +2938,14 @@ span.controller_state_section_info {
 	.mesh_uv_face.selected polygon {
 		stroke: var(--color-uv-selected);
 	}
+	#uv_frame img.uv_orientation {
+		position: absolute;
+		pointer-events: none;
+		width: 16px;
+		height: 16px;
+		transform: translate(-50%, -50%);
+		z-index: 2;
+	}
 	.uv_mesh_vertex {
 		position: absolute;
 		pointer-events: initial;

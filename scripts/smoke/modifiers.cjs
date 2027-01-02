@@ -5,7 +5,18 @@ module.exports = async function ({ createProject, check, near }) {
 	near(snap({shiftKey: true}), 45, 'drag shift')
 	near(snap({}), 32.5, 'normal drag')
 	const spatial = getSpatialInterval()
+	const option = new Keybind({key: 65, alt: true})
+	const key = {which: 65, altKey: false, ctrlKey: false, shiftKey: false, metaKey: false}
+	check(!option.isTriggered(key), 'plain key without Option')
+	Pressing.midi_alt = true
+	check(option.isTriggered(key) && !Pressing.alt && !Pressing.overrides.alt, 'pad 15 supplies Option independently')
 	Pressing.midi_precision = true
+	check(Pressing.isAlt(key) && Pressing.isMultiSelect(key), 'both pads held')
+	Pressing.midi_alt = false
+	check(!option.isTriggered(key) && option.isTriggered({...key, altKey: true}), 'keyboard Option after pad release')
+	Pressing.overrides.alt = true
+	check(option.isTriggered(key), 'touch Option')
+	Pressing.overrides.alt = false
 	check(Pressing.isMultiSelect({}) && !Pressing.isMultiSelect(), 'pad requires a selection event')
 	near(getSpatialInterval(), spatial, 'programmatic snapping')
 	near(getSpatialInterval({}), getSpatialInterval({ctrlOrCmd: true}), 'pad spatial')

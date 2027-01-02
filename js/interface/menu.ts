@@ -456,12 +456,21 @@ export class Menu implements Deletable {
 			if (typeof item === 'function') {
 				item = item(scope_context);
 			}
-			if (item == undefined || (typeof item == 'object' && 'condition' in item && !Condition(item.condition, scope_context))) return;
+			if (item == undefined) return;
+			let hint: string;
+			if (typeof item == 'object' && 'condition' in item && !Condition(item.condition, scope_context)) {
+				if (item instanceof Action) hint = item.disabledHint?.();
+				if (!hint) return;
+			}
 
 			if (item instanceof Action) {
 
 				entry = item.menu_node;
 
+				if (item.disabledHint) {
+					entry.setAttribute('aria-disabled', String(!!hint));
+					entry.title = hint || item.description || '';
+				}
 				entry.classList.remove('focused', 'opened');
 
 				//Submenu

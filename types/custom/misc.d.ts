@@ -174,6 +174,8 @@ function getFocusedTextInput(): HTMLElement | undefined
 
 declare const Pressing: {
 	midi_precision: boolean
+	midi_alt: boolean
+	isAlt(event?: Event): boolean
 	isMultiSelect(event?: Event): boolean
 	shift: boolean
 	ctrl: boolean

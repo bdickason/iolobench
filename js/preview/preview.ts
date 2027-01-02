@@ -1,3 +1,4 @@
+import { renderOrientation } from '../uv/mesh_orientation';
 import { THREE } from '../lib/libs';
 import { transparentSort } from './opacity';
 import OrbitControls from './OrbitControls';
@@ -600,7 +601,7 @@ export class Preview {
 				// @ts-expect-error
 				objects.push(mesh.sprite);
 			} else if (element instanceof ArmatureBone) {
-				if (Toolbox.selected.id == 'weight_brush' && !(event.altKey || Pressing.overrides.alt)) return;
+				if (Toolbox.selected.id == 'weight_brush' && !Pressing.isAlt(event)) return;
 				objects.push(mesh.children[0]);
 			}
 		})
@@ -1036,7 +1037,7 @@ export class Preview {
 		let is_canvas_click = Keybinds.extra.preview_select.keybind.key == event.which || event.button === 0 || (Modes.paint && Keybinds.extra.paint_secondary_color.keybind.isTriggered(event));
 
 		let area_select = Keybinds.extra.preview_area_select.keybind.isTriggered(event) ||
-			(Modes.edit && Pressing.midi_precision && event.button === 0 && event.pointerType !== 'touch' && !event.altKey && !Pressing.overrides.alt);
+			(Modes.edit && Pressing.midi_precision && event.button === 0 && event.pointerType !== 'touch' && !Pressing.isAlt(event));
 
 		let _data = is_canvas_click && this.raycast(event);
 		if (_data) {
@@ -2577,6 +2578,7 @@ export function animate() {
 	Preview.all.forEach(function(prev) {
 		if (prev.canvas.isConnected) {
 			prev.render()
+			renderOrientation(prev)
 		}
 	})
 	framespersecond++;

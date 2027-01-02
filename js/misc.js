@@ -11,6 +11,10 @@ export const Pressing = {
 	ctrl: false,
 	alt: false,
 	midi_precision: false,
+	midi_alt: false,
+	isAlt(event) {
+		return (event?.altKey ?? this.alt) || this.overrides.alt || this.midi_alt;
+	},
 	isMultiSelect(event) {
 		return event?.ctrlOrCmd || this.overrides.ctrl || (!!event && this.midi_precision);
 	},

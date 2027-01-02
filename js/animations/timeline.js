@@ -1607,7 +1607,7 @@ Interface.definePanels(() => {
 
 						for (let kf of keyframes) {
 							let origin = original_range[anchor_side];
-							if (e2.altKey) {
+							if (Pressing.isAlt(e2)) {
 								origin = Math.lerp(original_range[0], original_range[1], 0.5);
 							}
 							let target_value = (original_values[kf.uuid] - origin) * value + origin;

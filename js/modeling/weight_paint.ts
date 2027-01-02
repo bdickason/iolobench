@@ -12,7 +12,7 @@ function updateBrushOutline(event: PointerEvent | KeyboardEvent) {
 	if (!brush_outline || Toolbox.selected.id != 'weight_brush') return;
 	let preview = Preview.selected as Preview;
 	preview.node.append(brush_outline);
-	brush_outline.style.display = (event.altKey || Pressing.overrides.alt) ? 'none' : 'block'
+	brush_outline.style.display = Pressing.isAlt(event) ? 'none' : 'block'
 
 	if ('clientX' in event) {
 		let preview_offset = $(preview.canvas).offset();
@@ -84,7 +84,7 @@ new Tool('weight_brush', {
 		if (element instanceof ArmatureBone) {
 			return element.select(data.event);
 		}
-		if (data.event.altKey || Pressing.overrides.alt) return;
+		if (Pressing.isAlt(data.event)) return;
 		let preview = Preview.selected as Preview;
 		let preview_offset = $(preview.canvas).offset();
 		let armature_bone = ArmatureBone.selected[0] as ArmatureBone | undefined;

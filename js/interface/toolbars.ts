@@ -331,6 +331,9 @@ export class Toolbar {
 			let value = null;
 			if (typeof item === 'object') {
 				value = !!Condition(item.condition)
+				if (!value && item instanceof Action && item.disabledHint) {
+					value = item.disabledHint() || false;
+				}
 			}
 			if (!needsUpdate && value !== scope.condition_cache[i]) {
 				needsUpdate = true;
@@ -366,7 +369,15 @@ export class Toolbar {
 
 			} else if (typeof item === 'object') {
 				if (scope.condition_cache[i]) {
-					content.append(item.getNode())
+					let node = item.getNode();
+					if (item instanceof Action && item.disabledHint) {
+						let state = scope.condition_cache[i];
+						let disabled = typeof state == 'string';
+						node.setAttribute('aria-disabled', String(disabled));
+						let description = node.querySelector('.tooltip_description');
+						if (description) description.textContent = disabled ? state : item.description;
+					}
+					content.append(node)
 					item.toolbars.safePush(scope)
 					has_content = true;
 				} else {

@@ -276,7 +276,7 @@ export class Keybind {
 		}
 		if ( !(this.ctrl 	=== (event.ctrlKey 	|| Pressing.overrides.ctrl) || this.ctrl === null	|| modifiers_used.has('ctrl') 	) ) return false;
 		if ( !(this.shift	=== (event.shiftKey || Pressing.overrides.shift)|| this.shift === null	|| modifiers_used.has('shift')	) ) return false;
-		if ( !(this.alt		=== (event.altKey 	|| Pressing.overrides.alt) 	|| this.alt === null	|| modifiers_used.has('alt') 	) ) return false;
+		if ( !(this.alt		=== Pressing.isAlt(event) 	|| this.alt === null	|| modifiers_used.has('alt') 	) ) return false;
 		if ( !(this.meta	===  event.metaKey								|| this.meta === null	|| modifiers_used.has('ctrl') 	) ) return false;
 
 		if (this.key == event.which) return true;
@@ -296,11 +296,11 @@ export class Keybind {
 				(key == 'always') ||
 				(key == 'ctrl' && (event.ctrlOrCmd || Pressing.overrides.ctrl)) ||
 				(key == 'shift' && (event.shiftKey || Pressing.overrides.shift)) ||
-				(key == 'alt' && (event.altKey || Pressing.overrides.alt)) ||
+				(key == 'alt' && Pressing.isAlt(event)) ||
 				(key == 'meta' && (event.metaKey || Pressing.overrides.meta)) ||
 				(key == 'unless_ctrl' && !(event.ctrlOrCmd || Pressing.overrides.ctrl)) ||
 				(key == 'unless_shift' && !(event.shiftKey || Pressing.overrides.shift)) ||
-				(key == 'unless_alt' && !(event.altKey || Pressing.overrides.alt))
+				(key == 'unless_alt' && !Pressing.isAlt(event))
 			) {
 				return variation ? true : option;
 			}
@@ -606,17 +606,39 @@ function isSwapToolsHoldKey(key) {
 	}
 }
 
+function swapToAlternateTool(event) {
+	const original = Toolbox.selected;
+	const alt = BarItems[original.alt_tool];
+	if (alt && Condition(alt) && (Modes.paint || BarItems.swap_tools.keybind.key == 18)) {
+		event?.preventDefault();
+		alt.select();
+		Toolbox.original = original;
+	}
+}
+function restoreOriginalTool() {
+	if (Toolbox.original?.alt_tool) {
+		Toolbox.original.select();
+		delete Toolbox.original;
+	}
+}
+
+export function setMidiAlt(held) {
+	if (Pressing.midi_alt === held) return;
+	Pressing.midi_alt = held;
+	if (Pressing.alt || !isSwapToolsHoldKey(18)) return;
+	if (!held) {
+		restoreOriginalTool();
+	} else if (Toolbox.selected?.alt_tool && !Toolbox.original && !open_interface) {
+		swapToAlternateTool();
+	}
+}
+
 window.addEventListener('blur', event => {
 	let release = { bubbles: true, clientX: mouse_pos.x, clientY: mouse_pos.y };
 	document.dispatchEvent(new PointerEvent('pointerup', release));
 	document.dispatchEvent(new MouseEvent('mouseup', release));
 
-	if (isSwapToolsEnabled()) {
-		if (Toolbox.original && Toolbox.original.alt_tool) {
-			Toolbox.original.select()
-			delete Toolbox.original;
-		}
-	}
+	if (isSwapToolsEnabled()) restoreOriginalTool();
 	let changed = Pressing.shift || Pressing.alt || Pressing.ctrl;
 	let before = changed && {shift: Pressing.shift, alt: Pressing.alt, ctrl: Pressing.ctrl};
 	Pressing.shift = false;
@@ -630,12 +652,7 @@ window.addEventListener('blur', event => {
 window.addEventListener('focus', event => {
 	function click_func(event) {
 		if (isSwapToolsEnabled(event) && Toolbox.selected.alt_tool && !Toolbox.original && !open_interface) {
-			var orig = Toolbox.selected;
-			var alt = BarItems[Toolbox.selected.alt_tool];
-			if (alt && Condition(alt) && (Modes.paint || BarItems.swap_tools.keybind.key == 18)) {
-				alt.select()
-				Toolbox.original = orig;
-			}
+			swapToAlternateTool();
 		}
 		remove_func();
 	}
@@ -765,7 +782,7 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 	}
 
 	// In Edit, plain Space belongs to viewport navigation instead of Swap Tools.
-	if (Modes.edit && e.which === 32 && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+	if (Modes.edit && e.which === 32 && !e.shiftKey && !Pressing.isAlt(e) && !e.ctrlKey && !e.metaKey) {
 		if (input_focus || Dialog.open || open_menu || open_interface || ActionControl.open) return;
 		e.preventDefault();
 		if (!e.repeat) {
@@ -779,14 +796,7 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 
 	//Hardcoded Keys
 	if (isSwapToolsHoldKey(e.which) && Toolbox.selected.alt_tool && !Toolbox.original && !open_interface) {
-		//Alt Tool
-		var orig = Toolbox.selected;
-		var alt = BarItems[Toolbox.selected.alt_tool]
-		if (alt && Condition(alt) && (Modes.paint || BarItems.swap_tools.keybind.key == 18)) {
-			e.preventDefault();
-			alt.select()
-			Toolbox.original = orig
-		}
+		swapToAlternateTool(e);
 	} else if (Keybinds.extra.cancel.keybind.isTriggered(e) && PointerTarget.active == PointerTarget.types.gizmo_transform) {
 		Transformer.cancelMovement(e, false);
 		updateSelection();
@@ -904,7 +914,7 @@ addEventListeners(document, 'keydown mousedown', function(e) {
 			used = true;
 		}
 	} else if (
-		e.key == 'Enter' && !e.repeat && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey &&
+		e.key == 'Enter' && !e.repeat && !e.shiftKey && !Pressing.isAlt(e) && !e.ctrlKey && !e.metaKey &&
 		!used && !e.defaultPrevented && !input_focus && !ActionControl.open && !open_interface &&
 		Project && Prop.active_panel == 'outliner' && (Group.first_selected || Outliner.selected.length)
 	) {
@@ -946,9 +956,8 @@ $(document).keyup(function(e) {
 	if(e.which == 18) {
 		e.preventDefault();
 	}
-	if (isSwapToolsHoldKey(e.which) && Toolbox.original && Toolbox.original.alt_tool) {
-		Toolbox.original.select()
-		delete Toolbox.original;
+	if (isSwapToolsHoldKey(e.which) && !(e.which == 18 && Pressing.midi_alt)) {
+		restoreOriginalTool();
 	}
 	let changed = Pressing.shift || Pressing.alt || Pressing.ctrl;
 	let before = changed && {shift: Pressing.shift, alt: Pressing.alt, ctrl: Pressing.ctrl};

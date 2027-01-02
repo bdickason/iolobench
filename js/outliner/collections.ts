@@ -211,7 +211,7 @@ export class Collection {
 		for (let child of children) {
 			update(child);
 		}
-		if (event.altKey) {
+		if (Pressing.isAlt(event)) {
 			// invert selection
 			elements = Outliner.elements.filter(e => !elements.includes(e));
 			groups = Group.all.filter(e => !groups.includes(e));
